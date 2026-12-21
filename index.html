@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Méthode du Simplexe — Résolution Pas à Pas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @keyframes cellPop {
+      0% { transform: scale(0.92); opacity: 0.4; }
+      60% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .cell-pop {
+      animation: cellPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    /* Custom subtle scrollbars for tables */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- En-tête principal -->
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-mono font-bold text-lg shadow-sm">
+          Σ
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            Méthode du Simplexe — Pas à Pas
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Maximisation linéaire • Calcul exact cellule par cellule (ligne par ligne, colonne par colonne)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Sélecteur Fractions / Décimaux -->
+        <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Format d'affichage des nombres">
+          <button id="btnModeFraction" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-indigo-700 shadow-sm">
+            Fractions exactes
+          </button>
+          <button id="btnModeDecimal" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900">
+            Décimaux
+          </button>
+        </div>
+
+        <!-- Bouton Modifier le problème (visible en mode résolution) -->
+        <button id="btnEditProblem" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          Modifier le problème
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Message d'erreur / notification inline (sans jamais utiliser alert) -->
+    <div id="errorBanner" class="hidden mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3">
+      <svg class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <div id="errorBannerText" class="flex-1 font-medium"></div>
+      <button type="button" onclick="hideError()" class="text-rose-500 hover:text-rose-700 font-bold">✕</button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VUE 1 : SAISIE DU PROBLÈME                                -->
+    <!-- ========================================================= -->
+    <section id="setupSection" class="space-y-6">
+      <!-- Exemples pré-remplis -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Exemples prêts à tester</h2>
+          <span class="text-xs text-slate-400">Cliquez pour charger immédiatement un problème</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button type="button" onclick="loadPreset(0)" class="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all group">
+            <div class="font-semibold text-slate-900 group-hover:text-indigo-700 text-sm">Exemple classique (2 var, 3 contr.)</div>
+            <div class="font-mono text-xs text-slate-500 mt-1">Max Z = 3x₁ + 5x₂</div>
+            <div class="text-xs text-slate-400 mt-0.5">Solution entière : Z = 36</div>
+          </button>
+          <button type="button" onclick="loadPreset(1)" class="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all group">
+            <div class="font-semibold text-slate-900 group-hover:text-indigo-700 text-sm">Atelier de production (3 var, 3 contr.)</div>
+            <div class="font-mono text-xs text-slate-500 mt-1">Max Z = 5x₁ + 4x₂ + 3x₃</div>
+            <div class="text-xs text-slate-400 mt-0.5">2 itérations, 3 variables</div>
+          </button>
+          <button type="button" onclick="loadPreset(2)" class="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all group">
+            <div class="font-semibold text-slate-900 group-hover:text-indigo-700 text-sm">Exemple avec fractions (2 var, 2 contr.)</div>
+            <div class="font-mono text-xs text-slate-500 mt-1">Max Z = 4x₁ + 3x₂</div>
+            <div class="text-xs text-slate-400 mt-0.5">Solution fractionnaire : Z = 56/3</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Configuration et saisie -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Définir le programme linéaire</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Forme canonique : Maximisation, contraintes ≤, second membre b ≥ 0, variables xᵢ ≥ 0.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+              Variables :
+              <select id="selectVars" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+              Contraintes :
+              <select id="selectCons" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- Fonction Objectif -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">
+            Fonction Objectif (Maximiser Z)
+          </label>
+          <div id="objectiveContainer" class="flex flex-wrap items-center gap-2 p-4 rounded-xl bg-indigo-50/50 border border-indigo-100">
+            <!-- Généré dynamiquement -->
+          </div>
+        </div>
+
+        <!-- Contraintes -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Contraintes linéaires (aᵢ₁x₁ + ... ≤ bᵢ avec bᵢ ≥ 0)
+          </label>
+          <div id="constraintsContainer" class="space-y-2.5">
+            <!-- Généré dynamiquement -->
+          </div>
+          <p class="text-xs text-slate-400 mt-3 font-mono">
+            Contraintes de non-négativité implicites : x₁, x₂, ... ≥ 0. Vous pouvez saisir des entiers, décimaux (ex: 1.5) ou fractions (ex: 3/2).
+          </p>
+        </div>
+
+        <!-- Convention pédagogique -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <div class="font-bold text-slate-800">Convention du tableau utilisée :</div>
+          <ul class="list-disc list-inside space-y-0.5">
+            <li>Variables d'écart <span class="font-mono font-semibold">e₁, e₂, ..., eₘ</span> ajoutées pour passer sous forme standard.</li>
+            <li>La dernière ligne <span class="font-mono font-semibold">Z</span> contient au départ <span class="font-mono">+c₁, +c₂, ..., +cₙ, 0, ..., 0</span> et <span class="font-mono">0</span> en colonne <span class="font-mono">b</span> (la cellule <span class="font-mono">b</span> de la ligne Z vaut <span class="font-mono">-Z</span> au fil des itérations).</li>
+            <li><strong>Variable entrante</strong> : plus grand coefficient strictement positif sur la ligne <span class="font-mono">Z</span> (règle de Dantzig).</li>
+            <li><strong>Variable sortante</strong> : plus petit ratio <span class="font-mono">bᵢ / aᵢ,ₚ ≥ 0</span> parmi les lignes où <span class="font-mono">aᵢ,ₚ &gt; 0</span>.</li>
+          </ul>
+        </div>
+
+        <!-- Bouton de lancement -->
+        <div class="flex justify-end pt-2">
+          <button id="btnStart" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-200 transition-all active:scale-[0.99]">
+            <span>Lancer la résolution pas à pas</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 2 : RÉSOLUTION PAS À PAS                              -->
+    <!-- ========================================================= -->
+    <section id="solverSection" class="hidden space-y-5">
+
+      <!-- Barre de navigation collante (Sticky) -->
+      <div class="sticky top-2 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-lg shadow-slate-200/50 p-3 sm:p-4 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Boutons principaux -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnPrev" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+              <span>← Précédent</span>
+            </button>
+
+            <button id="btnNext" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed">
+              <span>Suivant →</span>
+            </button>
+
+            <div class="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+
+            <!-- Raccourcis secondaires -->
+            <button id="btnSkipLine" type="button" title="Aller à la fin de la ligne en cours" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              Sauter la ligne
+            </button>
+            <button id="btnSkipIter" type="button" title="Aller à la fin de l'itération en cours" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              Sauter l'itération
+            </button>
+            <button id="btnGoEnd" type="button" title="Aller directement à la solution finale" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              Aller à la fin
+            </button>
+          </div>
+
+          <!-- Indicateur de position -->
+          <div class="flex flex-col sm:items-end text-xs">
+            <div id="stepPositionText" class="font-semibold text-slate-800">
+              Itération 0 • Initialisation
+            </div>
+            <div class="text-slate-400 mt-0.5 flex items-center gap-2">
+              <span id="stepCounterText" class="font-mono font-semibold text-indigo-600">Sous-étape 1 / 1</span>
+              <span class="hidden sm:inline">• Raccourcis : <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-mono">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-mono">→</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-mono">Espace</kbd></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barre de progression -->
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Panneau d'explication pédagogique -->
+      <div id="explanationCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="phaseBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700">
+              Initialisation
+            </span>
+            <h2 id="stepTitle" class="text-base sm:text-lg font-bold text-slate-900">
+              Titre de la sous-étape
+            </h2>
+          </div>
+          <!-- Légende des couleurs active -->
+          <div id="colorLegend" class="flex flex-wrap items-center gap-2 text-xs"></div>
+        </div>
+
+        <div id="stepDescription" class="text-sm text-slate-600 leading-relaxed"></div>
+
+        <!-- Formule détaillée (affichée lors des calculs) -->
+        <div id="formulaBox" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs sm:text-sm text-slate-800 overflow-x-auto"></div>
+      </div>
+
+      <!-- Zone Forme Standard (affichée uniquement à l'étape 0) -->
+      <div id="standardFormCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Mise sous forme standard (ajout des variables d'écart)</h3>
+        <div id="standardFormContent" class="font-mono text-sm text-slate-800 space-y-1.5 bg-slate-50 p-4 rounded-xl border border-slate-200"></div>
+      </div>
+
+      <!-- Zone des Tableaux (Ancien Tableau + Nouveau Tableau) -->
+      <div id="tablesContainer" class="space-y-5">
+        <!-- Ancien Tableau (affiché en Phase C et D comme référence) -->
+        <div id="oldTableWrapper" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 id="oldTableTitle" class="text-sm font-bold text-slate-700 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+              Ancien Tableau (Référence)
+            </h3>
+            <span id="oldTableZBadge" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700"></span>
+          </div>
+          <div id="oldTableMount" class="table-scroll overflow-x-auto"></div>
+        </div>
+
+        <!-- Flèche de transition entre Ancien et Nouveau tableau -->
+        <div id="transitionArrow" class="hidden flex items-center justify-center">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            <span>Construction du Nouveau Tableau</span>
+          </div>
+        </div>
+
+        <!-- Tableau Principal / Nouveau Tableau -->
+        <div id="mainTableWrapper" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 id="mainTableTitle" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+              Tableau du Simplexe
+            </h3>
+            <span id="mainTableZBadge" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100"></span>
+          </div>
+          <div id="mainTableMount" class="table-scroll overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <!-- Zone Solution de base / Solution Optimale -->
+      <div id="summaryCard" class="hidden bg-white rounded-2xl border border-emerald-200 p-5 sm:p-6 shadow-sm">
+        <div id="summaryContent"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="mt-auto py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+    Application pédagogique — Méthode du Simplexe (Programmation Linéaire) • Arithmétique exacte par fractions
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- LOGIQUE JAVASCRIPT                                        -->
+  <!-- ========================================================= -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. CLASSE FRACTION (Arithmétique exacte avec BigInt)
+    // =========================================================================
+    class Fraction {
+      constructor(num, den = 1n) {
+        if (typeof num === 'number') num = BigInt(Math.round(num));
+        if (typeof den === 'number') den = BigInt(Math.round(den));
+        if (den === 0n) throw new Error('Division par zéro dans Fraction');
+        if (den < 0n) {
+          num = -num;
+          den = -den;
+        }
+        if (num === 0n) {
+          this.num = 0n;
+          this.den = 1n;
+        } else {
+          const g = Fraction.gcd(num < 0n ? -num : num, den);
+          this.num = num / g;
+          this.den = den / g;
+        }
+      }
+
+      static gcd(a, b) {
+        while (b !== 0n) {
+          const t = b;
+          b = a % b;
+          a = t;
+        }
+        return a;
+      }
+
+      static parse(input) {
+        const s = String(input).trim().replace(',', '.');
+        if (s === '' || s === '-' || s === '+') {
+          throw new Error(`Valeur numérique invalide : "${input}"`);
+        }
+        if (s.includes('/')) {
+          const parts = s.split('/');
+          if (parts.length !== 2) throw new Error(`Fraction invalide : "${input}"`);
+          const n = BigInt(parts[0].trim());
+          const d = BigInt(parts[1].trim());
+          if (d === 0n) throw new Error(`Dénominateur nul dans "${input}"`);
+          return new Fraction(n, d);
+        }
+        if (s.includes('.')) {
+          const neg = s.startsWith('-');
+          const clean = s.replace(/^[-+]/, '');
+          const [intPart, decPart] = clean.split('.');
+          if (!/^\d*$/.test(intPart) || !/^\d+$/.test(decPart)) {
+            throw new Error(`Nombre décimal invalide : "${input}"`);
+          }
+          const den = 10n ** BigInt(decPart.length);
+          const num = BigInt((intPart || '0') + decPart);
+          return new Fraction(neg ? -num : num, den);
+        }
+        if (!/^[-+]?\d+$/.test(s)) {
+          throw new Error(`Nombre invalide : "${input}"`);
+        }
+        return new Fraction(BigInt(s), 1n);
+      }
+
+      add(o) { return new Fraction(this.num * o.den + o.num * this.den, this.den * o.den); }
+      sub(o) { return new Fraction(this.num * o.den - o.num * this.den, this.den * o.den); }
+      mul(o) { return new Fraction(this.num * o.num, this.den * o.den); }
+      div(o) {
+        if (o.num === 0n) throw new Error('Division par zéro');
+        return new Fraction(this.num * o.den, this.den * o.num);
+      }
+      neg() { return new Fraction(-this.num, this.den); }
+      cmp(o) {
+        const left = this.num * o.den;
+        const right = o.num * this.den;
+        return left < right ? -1 : left > right ? 1 : 0;
+      }
+      isZero() { return this.num === 0n; }
+      isPos() { return this.num > 0n; }
+      isNeg() { return this.num < 0n; }
+      equals(o) { return this.num === o.num && this.den === o.den; }
+
+      toFractionString() {
+        if (this.den === 1n) return this.num.toString();
+        return `${this.num.toString()}/${this.den.toString()}`;
+      }
+
+      toDecimalString(digits = 2) {
+        if (this.den === 1n) return this.num.toString();
+        const val = Number(this.num) / Number(this.den);
+        return Number.isInteger(val) ? val.toString() : val.toFixed(digits);
+      }
+
+      format(mode = displayMode) {
+        return mode === 'decimal' ? this.toDecimalString(2) : this.toFractionString();
+      }
+    }
+
+    const ZERO = new Fraction(0n, 1n);
+    const ONE = new Fraction(1n, 1n);
+
+    // =========================================================================
+    // 2. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    let displayMode = 'fraction'; // 'fraction' | 'decimal'
+    let timeline = [];
+    let currentStepIdx = 0;
+    let currentProblem = null;
+
+    const PRESETS = [
+      {
+        name: 'Exemple classique',
+        n: 2,
+        m: 3,
+        c: ['3', '5'],
+        A: [
+          ['1', '0'],
+          ['0', '2'],
+          ['3', '2'],
+        ],
+        b: ['4', '12', '18'],
+      },
+      {
+        name: 'Atelier de production',
+        n: 3,
+        m: 3,
+        c: ['5', '4', '3'],
+        A: [
+          ['2', '3', '1'],
+          ['4', '1', '2'],
+          ['3', '4', '2'],
+        ],
+        b: ['5', '11', '8'],
+      },
+      {
+        name: 'Exemple avec fractions',
+        n: 2,
+        m: 2,
+        c: ['4', '3'],
+        A: [
+          ['2', '1'],
+          ['1', '2'],
+        ],
+        b: ['8', '8'],
+      },
+    ];
+
+    // =========================================================================
+    // 3. GESTION DU FORMULAIRE DE SAISIE
+    // =========================================================================
+    function subIndex(num) {
+      const subs = '₀₁₂₃₄₅₆₇₈₉';
+      return String(num).split('').map(d => subs[Number(d)] || d).join('');
+    }
+
+    function renderInputForm(n, m, values = null) {
+      const objContainer = document.getElementById('objectiveContainer');
+      const consContainer = document.getElementById('constraintsContainer');
+
+      // Fonction objectif
+      let objHtml = `<span class="font-mono font-bold text-indigo-700 mr-1">Max Z =</span>`;
+      for (let j = 0; j < n; j++) {
+        const val = values ? values.c[j] : (j === 0 ? '3' : '2');
+        if (j > 0) objHtml += `<span class="font-mono text-slate-400 font-bold">+</span>`;
+        objHtml += `
+          <div class="inline-flex items-center gap-1">
+            <input type="text" id="c_${j}" value="${val}" class="w-16 sm:w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-sm text-center font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="font-mono text-sm font-bold text-slate-700">x${subIndex(j + 1)}</span>
+          </div>
+        `;
+      }
+      objContainer.innerHTML = objHtml;
+
+      // Contraintes
+      let consHtml = '';
+      for (let i = 0; i < m; i++) {
+        let rowHtml = `<div class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">`;
+        rowHtml += `<span class="text-xs font-bold text-slate-400 w-7">C${i + 1}</span>`;
+        for (let j = 0; j < n; j++) {
+          const val = values ? values.A[i][j] : (i === j ? '1' : '1');
+          if (j > 0) rowHtml += `<span class="font-mono text-slate-400 font-bold">+</span>`;
+          rowHtml += `
+            <div class="inline-flex items-center gap-1">
+              <input type="text" id="a_${i}_${j}" value="${val}" class="w-16 sm:w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <span class="font-mono text-sm font-semibold text-slate-700">x${subIndex(j + 1)}</span>
+            </div>
+          `;
+        }
+        const bVal = values ? values.b[i] : '10';
+        rowHtml += `
+          <span class="font-mono font-bold text-slate-500 mx-1">≤</span>
+          <input type="text" id="b_${i}" value="${bVal}" class="w-20 sm:w-24 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white font-mono text-sm text-center font-semibold text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        `;
+        rowHtml += `</div>`;
+        consHtml += rowHtml;
+      }
+      consContainer.innerHTML = consHtml;
+    }
+
+    function loadPreset(idx) {
+      hideError();
+      const p = PRESETS[idx];
+      document.getElementById('selectVars').value = p.n;
+      document.getElementById('selectCons').value = p.m;
+      renderInputForm(p.n, p.m, p);
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById('errorBanner');
+      document.getElementById('errorBannerText').textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('errorBanner').classList.add('hidden');
+    }
+
+    function readProblemFromForm() {
+      const n = Number(document.getElementById('selectVars').value);
+      const m = Number(document.getElementById('selectCons').value);
+      const c = [];
+      for (let j = 0; j < n; j++) {
+        c.push(Fraction.parse(document.getElementById(`c_${j}`).value));
+      }
+      const A = [];
+      const b = [];
+      for (let i = 0; i < m; i++) {
+        const row = [];
+        for (let j = 0; j < n; j++) {
+          row.push(Fraction.parse(document.getElementById(`a_${i}_${j}`).value));
+        }
+        const bi = Fraction.parse(document.getElementById(`b_${i}`).value);
+        if (bi.isNeg()) {
+          throw new Error(`Le second membre b${subIndex(i + 1)} doit être supérieur ou égal à 0 (valeur saisie : ${bi.toFractionString()}).`);
+        }
+        A.push(row);
+        b.push(bi);
+      }
+      return { n, m, c, A, b };
+    }
+
+    // =========================================================================
+    // 4. MOTEUR DU SIMPLEXE — PRÉ-CALCUL DE LA TIMELINE ULTRA-GRANULAIRE
+    // =========================================================================
+    function cloneMatrix(mat) {
+      return mat.map(row => row.map(cell => cell));
+    }
+
+    function createEmptyMatrix(rows, cols) {
+      return Array.from({ length: rows }, () => Array.from({ length: cols }, () => null));
+    }
+
+    function getColNames(n, m) {
+      const cols = [];
+      for (let j = 0; j < n; j++) cols.push(`x${subIndex(j + 1)}`);
+      for (let i = 0; i < m; i++) cols.push(`e${subIndex(i + 1)}`);
+      cols.push('b');
+      return cols;
+    }
+
+    function buildStandardFormHtml(prob) {
+      const { n, m, c, A, b } = prob;
+      const lines = [];
+      // Objectif
+      const objTerms = c.map((val, j) => `${j > 0 && !val.isNeg() ? '+ ' : ''}${val.format()}·x${subIndex(j + 1)}`).join(' ');
+      lines.push(`<div><span class="text-indigo-700 font-bold">Maximiser</span> Z = ${objTerms}</div>`);
+      lines.push(`<div class="text-xs text-slate-400 uppercase tracking-wider pt-2">Sous les contraintes (forme standard) :</div>`);
+      for (let i = 0; i < m; i++) {
+        const terms = A[i].map((val, j) => `${j > 0 && !val.isNeg() ? '+ ' : ''}${val.format()}·x${subIndex(j + 1)}`).join(' ');
+        lines.push(`<div>${terms} + <span class="text-emerald-700 font-bold">e${subIndex(i + 1)}</span> = ${b[i].format()}</div>`);
+      }
+      const allVars = [];
+      for (let j = 0; j < n; j++) allVars.push(`x${subIndex(j + 1)}`);
+      for (let i = 0; i < m; i++) allVars.push(`e${subIndex(i + 1)}`);
+      lines.push(`<div class="text-xs text-slate-500 pt-1">${allVars.join(', ')} ≥ 0</div>`);
+      return lines.join('');
+    }
+
+    function extractSolution(table, basis, n, m) {
+      const colNames = getColNames(n, m);
+      const totalVars = n + m;
+      const values = {};
+      for (let j = 0; j < totalVars; j++) values[colNames[j]] = ZERO;
+      for (let i = 0; i < m; i++) {
+        values[basis[i]] = table[i][totalVars];
+      }
+      // La cellule b de la ligne Z vaut -Z
+      const zVal = table[m][totalVars].neg();
+      return { values, zVal };
+    }
+
+    function buildSimplexTimeline(prob) {
+      const { n, m, c, A, b } = prob;
+      const colNames = getColNames(n, m);
+      const numCols = n + m + 1; // x1..xn, e1..em, b
+      const numRows = m + 1;     // m contraintes + 1 ligne Z
+      const steps = [];
+
+      // Construction du tableau initial (Itération 0)
+      let basis = [];
+      let table = [];
+      for (let i = 0; i < m; i++) {
+        basis.push(`e${subIndex(i + 1)}`);
+        const row = [];
+        for (let j = 0; j < n; j++) row.push(A[i][j]);
+        for (let k = 0; k < m; k++) row.push(i === k ? ONE : ZERO);
+        row.push(b[i]);
+        table.push(row);
+      }
+      // Ligne Z : +c1, +c2, ..., +cn, 0, ..., 0, 0
+      const zRow = [];
+      for (let j = 0; j < n; j++) zRow.push(c[j]);
+      for (let k = 0; k < m; k++) zRow.push(ZERO);
+      zRow.push(ZERO);
+      table.push(zRow);
+      basis.push('Z');
+
+      // SOUS-ÉTAPE 0 : Initialisation
+      steps.push({
+        iteration: 0,
+        phase: 'INIT',
+        phaseLabel: 'Initialisation',
+        rowLabel: 'Toutes',
+        colLabel: 'Toutes',
+        lineGroupId: 'iter0_init',
+        iterGroupId: 'iter0',
+        title: 'Forme standard et Tableau Initial (Itération 0)',
+        description: () => `On introduit les <strong>${m} variables d'écart</strong> (${Array.from({ length: m }, (_, i) => `e${subIndex(i + 1)}`).join(', ')}) pour transformer les inégalités ≤ en égalités. La solution de base initiale consiste à poser toutes les variables de décision à 0 (donc Z = 0).`,
+        formula: null,
+        legend: [],
+        showStandardForm: true,
+        showOldTable: false,
+        showRatio: false,
+        mainTable: cloneMatrix(table),
+        mainBasis: [...basis],
+        mainTableTitle: 'Tableau Initial (Itération 0)',
+        highlights: {},
+      });
+
+      const MAX_ITERATIONS = 15;
+      for (let iter = 1; iter <= MAX_ITERATIONS; iter++) {
+        const iterGroupId = `iter${iter}`;
+
+        // =====================================================================
+        // PHASE A : Test d'optimalité & Choix de la variable entrante
+        // =====================================================================
+        let pivotCol = -1;
+        let maxCoeff = ZERO;
+        for (let j = 0; j < n + m; j++) {
+          if (table[m][j].cmp(maxCoeff) > 0) {
+            maxCoeff = table[m][j];
+            pivotCol = j;
+          }
+        }
+
+        if (pivotCol === -1) {
+          // OPTIMAL ATTEINT !
+          const sol = extractSolution(table, basis, n, m);
+          steps.push({
+            iteration: iter,
+            phase: 'OPTIMAL',
+            phaseLabel: 'Solution Optimale',
+            rowLabel: 'Ligne Z',
+            colLabel: 'Toutes',
+            lineGroupId: `iter${iter}_opt`,
+            iterGroupId,
+            title: 'Test d\'optimalité vérifié — Solution Optimale atteinte !',
+            description: () => `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont inférieurs ou égaux à 0. Aucune variable ne peut plus augmenter la valeur de Z. L'algorithme s'arrête ici.`,
+            formula: null,
+            legend: [{ color: 'emerald', label: 'Ligne Z (tous ≤ 0)' }],
+            showOldTable: false,
+            showRatio: false,
+            mainTable: cloneMatrix(table),
+            mainBasis: [...basis],
+            mainTableTitle: `Tableau Final Optimal (après ${iter - 1} itération${iter - 1 > 1 ? 's' : ''})`,
+            highlights: {
+              mainRowHighlight: { row: m, color: 'emerald' },
+            },
+            isOptimal: true,
+            solution: sol,
+          });
+          break;
+        }
+
+        const enteringVar = colNames[pivotCol];
+        steps.push({
+          iteration: iter,
+          phase: 'PHASE_A',
+          phaseLabel: 'Phase A • Variable entrante',
+          rowLabel: 'Ligne Z',
+          colLabel: enteringVar,
+          lineGroupId: `iter${iter}_phaseA`,
+          iterGroupId,
+          title: `Choix de la variable entrante : ${enteringVar}`,
+          description: () => `On inspecte la ligne <strong>Z</strong>. Le plus grand coefficient strictement positif est <span class="font-mono font-bold text-indigo-700">${maxCoeff.format()}</span> dans la colonne <strong>${enteringVar}</strong>. Donc <strong>${enteringVar}</strong> entre dans la base et définit la <strong>colonne pivot</strong>.`,
+          formula: () => `max { coefficients de Z > 0 } = <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${maxCoeff.format()}</span> → Colonne pivot : <strong>${enteringVar}</strong>`,
+          legend: [{ color: 'indigo', label: `Colonne pivot (${enteringVar})` }],
+          showOldTable: false,
+          showRatio: false,
+          mainTable: cloneMatrix(table),
+          mainBasis: [...basis],
+          mainTableTitle: `Tableau de l'itération ${iter - 1} — Sélection de la colonne pivot`,
+          highlights: {
+            mainColHighlight: { col: pivotCol, color: 'indigo' },
+            mainCells: [{ row: m, col: pivotCol, color: 'indigo', ring: true }],
+          },
+        });
+
+        // =====================================================================
+        // PHASE B : Choix de la variable sortante (ligne par ligne)
+        // =====================================================================
+        const ratios = Array(m).fill(null); // { valid: bool, val: Fraction | null, text: string }
+        let pivotRow = -1;
+        let minRatio = null;
+
+        for (let i = 0; i < m; i++) {
+          const bi = table[i][numCols - 1];
+          const aip = table[i][pivotCol];
+          const isValid = aip.isPos();
+          let ratioVal = null;
+
+          if (isValid) {
+            ratioVal = bi.div(aip);
+            ratios[i] = { valid: true, val: ratioVal };
+            if (minRatio === null || ratioVal.cmp(minRatio) < 0) {
+              minRatio = ratioVal;
+              pivotRow = i;
+            }
+          } else {
+            ratios[i] = { valid: false, val: null };
+          }
+
+          const ratiosSnapshot = ratios.map(r => (r ? { ...r } : null));
+          steps.push({
+            iteration: iter,
+            phase: 'PHASE_B',
+            phaseLabel: 'Phase B • Calcul des ratios',
+            rowLabel: `Ligne ${i + 1} (${basis[i]})`,
+            colLabel: 'Ratio',
+            lineGroupId: `iter${iter}_phaseB`,
+            iterGroupId,
+            title: `Calcul du ratio — Ligne ${i + 1} (${basis[i]})`,
+            description: () => isValid
+              ? `Sur la ligne <strong>${basis[i]}</strong>, le coefficient dans la colonne pivot est strictement positif (<span class="font-mono font-bold">${aip.format()} &gt; 0</span>). On divise le second membre <span class="font-mono font-bold text-blue-700">b${subIndex(i + 1)} = ${bi.format()}</span> par <span class="font-mono font-bold text-indigo-700">${aip.format()}</span>.`
+              : `Sur la ligne <strong>${basis[i]}</strong>, le coefficient dans la colonne pivot est <span class="font-mono font-bold text-rose-700">${aip.format()} ≤ 0</span>. Cette ligne n'est <strong>pas éligible</strong> comme ligne pivot.`,
+            formula: () => isValid
+              ? `Ratio(${basis[i]}) = <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">${bi.format()}</span> ÷ <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${aip.format()}</span> = <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">${ratioVal.format()}</span>`
+              : `Coefficient a = <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">${aip.format()} ≤ 0</span> → Non éligible`,
+            legend: [
+              { color: 'blue', label: 'Second membre bᵢ' },
+              { color: 'indigo', label: 'Colonne pivot aᵢ,ₚ' },
+              { color: 'amber', label: 'Ratio calculé' },
+            ],
+            showOldTable: false,
+            showRatio: true,
+            ratios: ratiosSnapshot,
+            mainTable: cloneMatrix(table),
+            mainBasis: [...basis],
+            mainTableTitle: `Calcul des ratios — Colonne pivot : ${enteringVar}`,
+            highlights: {
+              mainColHighlight: { col: pivotCol, color: 'indigo' },
+              mainCells: [
+                { row: i, col: numCols - 1, color: 'blue', ring: true },
+                { row: i, col: pivotCol, color: 'indigo', ring: true },
+              ],
+              ratioHighlightRow: i,
+            },
+          });
+        }
+
+        // Vérifier si le problème est non borné
+        if (pivotRow === -1) {
+          steps.push({
+            iteration: iter,
+            phase: 'UNBOUNDED',
+            phaseLabel: 'Problème non borné',
+            rowLabel: 'Toutes',
+            colLabel: enteringVar,
+            lineGroupId: `iter${iter}_unbounded`,
+            iterGroupId,
+            title: 'Problème non borné détecté !',
+            description: () => `Aucun coefficient de la colonne pivot <strong>${enteringVar}</strong> n'est strictement positif. La variable <strong>${enteringVar}</strong> peut croître indéfiniment sans violer les contraintes : la fonction objectif Z n'a pas de maximum fini.`,
+            formula: null,
+            legend: [{ color: 'rose', label: 'Colonne pivot sans valeur > 0' }],
+            showOldTable: false,
+            showRatio: true,
+            ratios: ratios.map(r => (r ? { ...r } : null)),
+            mainTable: cloneMatrix(table),
+            mainBasis: [...basis],
+            mainTableTitle: 'Tableau — Problème non borné',
+            highlights: {
+              mainColHighlight: { col: pivotCol, color: 'rose' },
+            },
+            isUnbounded: true,
+          });
+          break;
+        }
+
+        // Sous-étape finale de Phase B : Sélection du pivot
+        const leavingVar = basis[pivotRow];
+        const pivotVal = table[pivotRow][pivotCol];
+        steps.push({
+          iteration: iter,
+          phase: 'PHASE_B_SELECT',
+          phaseLabel: 'Phase B • Sélection du pivot',
+          rowLabel: `Ligne ${pivotRow + 1} (${leavingVar})`,
+          colLabel: enteringVar,
+          lineGroupId: `iter${iter}_phaseB_sel`,
+          iterGroupId,
+          title: `Variable sortante : ${leavingVar} • Pivot = ${pivotVal.format()}`,
+          description: () => `Le plus petit ratio éligible est <span class="font-mono font-bold text-amber-800">${minRatio.format()}</span> sur la ligne <strong>${leavingVar}</strong>. Ainsi, <strong>${leavingVar}</strong> quitte la base et est remplacée par <strong>${enteringVar}</strong>. L'élément à l'intersection (le <strong>Pivot</strong>) vaut <span class="font-mono font-bold text-orange-700">${pivotVal.format()}</span>.`,
+          formula: () => `Pivot = a[${leavingVar}, ${enteringVar}] = <span class="px-2 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-300 font-bold">${pivotVal.format()}</span> • Base : ${leavingVar} ➔ ${enteringVar}`,
+          legend: [
+            { color: 'indigo', label: `Colonne pivot (${enteringVar})` },
+            { color: 'amber', label: `Ligne pivot (${leavingVar})` },
+            { color: 'orange', label: 'Pivot' },
+          ],
+          showOldTable: false,
+          showRatio: true,
+          ratios: ratios.map(r => (r ? { ...r } : null)),
+          mainTable: cloneMatrix(table),
+          mainBasis: [...basis],
+          mainTableTitle: `Pivot identifié — Itération ${iter}`,
+          highlights: {
+            mainColHighlight: { col: pivotCol, color: 'indigo' },
+            mainRowHighlight: { row: pivotRow, color: 'amber' },
+            mainCells: [{ row: pivotRow, col: pivotCol, color: 'orange', ring: true, isPivot: true }],
+            ratioHighlightRow: pivotRow,
+          },
+        });
+
+        // =====================================================================
+        // PHASE C : Nouveau tableau — Normalisation de la ligne pivot (col par col)
+        // =====================================================================
+        const oldTable = cloneMatrix(table);
+        const oldBasis = [...basis];
+        const newTable = createEmptyMatrix(numRows, numCols);
+        const newBasis = [...basis];
+        newBasis[pivotRow] = enteringVar;
+
+        for (let j = 0; j < numCols; j++) {
+          const oldVal = oldTable[pivotRow][j];
+          const newVal = oldVal.div(pivotVal);
+          newTable[pivotRow][j] = newVal;
+
+          const colName = colNames[j];
+          steps.push({
+            iteration: iter,
+            phase: 'PHASE_C',
+            phaseLabel: 'Phase C • Ligne pivot',
+            rowLabel: `Ligne pivot (${enteringVar})`,
+            colLabel: colName,
+            lineGroupId: `iter${iter}_row_${pivotRow}`,
+            iterGroupId,
+            title: `Normalisation ligne pivot (${enteringVar}) — Colonne ${colName}`,
+            description: () => `On divise chaque élément de l'ancienne ligne pivot par le <strong>Pivot (${pivotVal.format()})</strong> afin que le pivot devienne égal à 1.`,
+            formula: () => `Nouveau[${enteringVar}, ${colName}] = <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">${oldVal.format()}</span> ÷ <span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 font-bold">${pivotVal.format()}</span> = <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold">${newVal.format()}</span>`,
+            legend: [
+              { color: 'blue', label: 'Ancienne valeur' },
+              { color: 'orange', label: 'Pivot' },
+              { color: 'amber', label: 'Nouvelle valeur calculée' },
+            ],
+            showOldTable: true,
+            oldTable: cloneMatrix(oldTable),
+            oldBasis: [...oldBasis],
+            oldTableTitle: `Ancien Tableau (Itération ${iter - 1})`,
+            showRatio: false,
+            mainTable: cloneMatrix(newTable),
+            mainBasis: [...newBasis],
+            mainTableTitle: `Nouveau Tableau (Itération ${iter}) — En cours de remplissage`,
+            highlights: {
+              oldCells: [
+                { row: pivotRow, col: j, color: 'blue', ring: true },
+                { row: pivotRow, col: pivotCol, color: 'orange', ring: true, isPivot: true },
+              ],
+              mainCells: [
+                { row: pivotRow, col: j, color: 'amber', ring: true, pop: true },
+              ],
+            },
+          });
+        }
+
+        // =====================================================================
+        // PHASE D : Mise à jour des autres lignes, LIGNE PAR LIGNE et COL PAR COL
+        // =====================================================================
+        const otherRows = [];
+        for (let i = 0; i < m; i++) {
+          if (i !== pivotRow) otherRows.push(i);
+        }
+        otherRows.push(m); // Terminer par la ligne Z
+
+        for (const i of otherRows) {
+          const rowName = newBasis[i];
+          const factor = oldTable[i][pivotCol];
+          const lineGroupId = `iter${iter}_row_${i}`;
+
+          // Sous-étape d'introduction de la ligne i
+          steps.push({
+            iteration: iter,
+            phase: 'PHASE_D_INTRO',
+            phaseLabel: `Phase D • Ligne ${rowName}`,
+            rowLabel: `Ligne ${rowName}`,
+            colLabel: 'Règle de calcul',
+            lineGroupId,
+            iterGroupId,
+            title: `Mise à jour de la ligne ${rowName}`,
+            description: () => factor.isZero()
+              ? `Le coefficient de la ligne <strong>${rowName}</strong> dans la colonne pivot vaut <span class="font-mono font-bold text-purple-700">0</span>. La ligne <strong>${rowName}</strong> est donc recopiée à l'identique sans modification.`
+              : `On veut annuler le coefficient <span class="font-mono font-bold text-purple-700">${factor.format()}</span> situé dans la colonne pivot (${enteringVar}). On applique la formule de Gauss-Jordan colonne par colonne.`,
+            formula: () => factor.isZero()
+              ? `L'(${rowName}) ← L(${rowName})  <span class="text-slate-500">(car facteur pivot = 0)</span>`
+              : `L'(${rowName}) ← L(${rowName}) − (<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold">${factor.format()}</span>) × L'(${enteringVar})`,
+            legend: [
+              { color: 'purple', label: `Facteur pivot (${factor.format()})` },
+              { color: 'emerald', label: `Nouvelle ligne pivot (${enteringVar})` },
+            ],
+            showOldTable: true,
+            oldTable: cloneMatrix(oldTable),
+            oldBasis: [...oldBasis],
+            oldTableTitle: `Ancien Tableau (Itération ${iter - 1})`,
+            showRatio: false,
+            mainTable: cloneMatrix(newTable),
+            mainBasis: [...newBasis],
+            mainTableTitle: `Nouveau Tableau (Itération ${iter}) — En cours de remplissage`,
+            highlights: {
+              oldRowHighlight: { row: i, color: 'blue' },
+              oldCells: [{ row: i, col: pivotCol, color: 'purple', ring: true }],
+              mainRowHighlight: { row: pivotRow, color: 'emerald' },
+            },
+          });
+
+          // Sous-étapes colonne par colonne pour la ligne i
+          for (let j = 0; j < numCols; j++) {
+            const oldVal = oldTable[i][j];
+            const newPivotCell = newTable[pivotRow][j];
+            const prod = factor.mul(newPivotCell);
+            const newVal = oldVal.sub(prod);
+            newTable[i][j] = newVal;
+
+            const colName = colNames[j];
+            steps.push({
+              iteration: iter,
+              phase: 'PHASE_D_CELL',
+              phaseLabel: `Phase D • Ligne ${rowName}`,
+              rowLabel: `Ligne ${rowName}`,
+              colLabel: colName,
+              lineGroupId,
+              iterGroupId,
+              title: `Ligne ${rowName} — Colonne ${colName}`,
+              description: () => factor.isZero()
+                ? `Comme le facteur pivot vaut 0, on recopie simplement l'ancienne valeur <span class="font-mono font-bold text-blue-700">${oldVal.format()}</span>.`
+                : `On soustrait le produit du facteur pivot (<span class="font-mono font-bold text-purple-700">${factor.format()}</span>) par la nouvelle cellule pivot (<span class="font-mono font-bold text-emerald-700">${newPivotCell.format()}</span>) à l'ancienne valeur (<span class="font-mono font-bold text-blue-700">${oldVal.format()}</span>).`,
+              formula: () => {
+                if (factor.isZero()) {
+                  return `Nouveau[${rowName}, ${colName}] = <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">${oldVal.format()}</span> − (0 × ${newPivotCell.format()}) = <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold">${newVal.format()}</span>`;
+                }
+                const fStr = factor.isNeg() ? `(${factor.format()})` : factor.format();
+                const pStr = newPivotCell.isNeg() ? `(${newPivotCell.format()})` : newPivotCell.format();
+                const prodStr = prod.isNeg() ? `(${prod.format()})` : prod.format();
+                return `Nouveau[${rowName}, ${colName}] = <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">${oldVal.format()}</span> − <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold">${fStr}</span> × <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">${pStr}</span> = ${oldVal.format()} − ${prodStr} = <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold">${newVal.format()}</span>`;
+              },
+              legend: [
+                { color: 'blue', label: 'Ancienne valeur' },
+                { color: 'purple', label: 'Facteur pivot' },
+                { color: 'emerald', label: 'Nouvelle ligne pivot' },
+                { color: 'amber', label: 'Résultat' },
+              ],
+              showOldTable: true,
+              oldTable: cloneMatrix(oldTable),
+              oldBasis: [...oldBasis],
+              oldTableTitle: `Ancien Tableau (Itération ${iter - 1})`,
+              showRatio: false,
+              mainTable: cloneMatrix(newTable),
+              mainBasis: [...newBasis],
+              mainTableTitle: `Nouveau Tableau (Itération ${iter}) — En cours de remplissage`,
+              highlights: {
+                oldCells: [
+                  { row: i, col: j, color: 'blue', ring: true },
+                  { row: i, col: pivotCol, color: 'purple', ring: true },
+                ],
+                mainCells: [
+                  { row: pivotRow, col: j, color: 'emerald', ring: true },
+                  { row: i, col: j, color: 'amber', ring: true, pop: true },
+                ],
+              },
+            });
+          }
+        }
+
+        // Mettre à jour le tableau courant pour la suite
+        table = cloneMatrix(newTable);
+        basis = [...newBasis];
+
+        // =====================================================================
+        // PHASE E : Fin d'itération
+        // =====================================================================
+        const iterSol = extractSolution(table, basis, n, m);
+        steps.push({
+          iteration: iter,
+          phase: 'PHASE_E',
+          phaseLabel: `Fin d'itération ${iter}`,
+          rowLabel: 'Complet',
+          colLabel: 'Complet',
+          lineGroupId: `iter${iter}_end`,
+          iterGroupId,
+          title: `Tableau complet — Fin de l'itération ${iter}`,
+          description: () => `Toutes les lignes ont été mises à jour. La nouvelle valeur de la fonction objectif est <span class="font-mono font-bold text-indigo-700">Z = ${iterSol.zVal.format()}</span> (car b_Z = ${table[m][numCols - 1].format()}). Cliquez sur <strong>Suivant</strong> pour tester l'optimalité de ce tableau.`,
+          formula: null,
+          legend: [],
+          showOldTable: false,
+          showRatio: false,
+          mainTable: cloneMatrix(table),
+          mainBasis: [...basis],
+          mainTableTitle: `Tableau complet — Itération ${iter}`,
+          highlights: {},
+          iterSolution: iterSol,
+        });
+      }
+
+      return steps;
+    }
+
+    // =========================================================================
+    // 5. RENDU DES TABLEAUX ET DE L'INTERFACE
+    // =========================================================================
+    const COLOR_STYLES = {
+      blue:    { bg: 'bg-blue-100',    text: 'text-blue-900',    ring: 'ring-2 ring-blue-500 ring-inset',    dot: 'bg-blue-500' },
+      indigo:  { bg: 'bg-indigo-100',  text: 'text-indigo-900',  ring: 'ring-2 ring-indigo-500 ring-inset',  dot: 'bg-indigo-500' },
+      purple:  { bg: 'bg-purple-100',  text: 'text-purple-900',  ring: 'ring-2 ring-purple-500 ring-inset',  dot: 'bg-purple-500' },
+      emerald: { bg: 'bg-emerald-100', text: 'text-emerald-900', ring: 'ring-2 ring-emerald-500 ring-inset', dot: 'bg-emerald-500' },
+      amber:   { bg: 'bg-amber-100',   text: 'text-amber-950',   ring: 'ring-2 ring-amber-500 ring-inset',   dot: 'bg-amber-500' },
+      orange:  { bg: 'bg-orange-100',  text: 'text-orange-950',  ring: 'ring-2 ring-orange-500 ring-inset',  dot: 'bg-orange-500' },
+      rose:    { bg: 'bg-rose-100',    text: 'text-rose-900',    ring: 'ring-2 ring-rose-500 ring-inset',    dot: 'bg-rose-500' },
+    };
+
+    const ROW_TINTS = {
+      blue: 'bg-blue-50/60',
+      indigo: 'bg-indigo-50/60',
+      emerald: 'bg-emerald-50/70',
+      amber: 'bg-amber-50/70',
+      rose: 'bg-rose-50/60',
+    };
+
+    function renderSimplexTable(matrix, basis, n, m, options = {}) {
+      const {
+        showRatio = false,
+        ratios = null,
+        ratioHighlightRow = -1,
+        colHighlight = null,
+        rowHighlight = null,
+        cellHighlights = [],
+      } = options;
+
+      const colNames = getColNames(n, m);
+      const numCols = colNames.length;
+      const numRows = matrix.length;
+
+      let html = `<table class="w-full border-collapse text-center font-mono text-xs sm:text-sm">`;
+
+      // En-tête
+      html += `<thead><tr class="bg-slate-100 border-b-2 border-slate-200 text-slate-600">`;
+      html += `<th class="py-2.5 px-3 font-sans font-bold text-left border-r border-slate-200 w-20">Base</th>`;
+      for (let j = 0; j < numCols; j++) {
+        const isColHl = colHighlight && colHighlight.col === j;
+        const thCls = isColHl
+          ? `${COLOR_STYLES[colHighlight.color].bg} ${COLOR_STYLES[colHighlight.color].text} font-bold`
+          : (j === numCols - 1 ? 'bg-slate-200/60 text-slate-800 font-bold border-l border-slate-200' : 'font-semibold');
+        html += `<th class="py-2.5 px-3 ${thCls}">${colNames[j]}</th>`;
+      }
+      if (showRatio) {
+        html += `<th class="py-2.5 px-3 font-sans font-bold text-amber-800 bg-amber-50 border-l border-amber-200">Ratio (b / a)</th>`;
+      }
+      html += `</tr></thead><tbody>`;
+
+      // Lignes
+      for (let i = 0; i < numRows; i++) {
+        const isZRow = i === numRows - 1;
+        const isRowHl = rowHighlight && rowHighlight.row === i;
+        let trCls = isZRow
+          ? 'border-t-2 border-slate-300 bg-slate-50/80 font-semibold'
+          : 'border-b border-slate-100 hover:bg-slate-50/40';
+        if (isRowHl) trCls += ` ${ROW_TINTS[rowHighlight.color] || ''}`;
+
+        html += `<tr class="${trCls}">`;
+        // Colonne Base
+        html += `<td class="py-2.5 px-3 text-left font-bold border-r border-slate-200 ${isZRow ? 'text-indigo-700' : 'text-slate-800'}">${basis[i]}</td>`;
+
+        // Cellules numériques
+        for (let j = 0; j < numCols; j++) {
+          const val = matrix[i][j];
+          const cellHl = cellHighlights.find(c => c.row === i && c.col === j);
+          const isColHl = colHighlight && colHighlight.col === j;
+
+          let tdCls = 'py-2.5 px-3 transition-colors duration-200';
+          if (j === numCols - 1) tdCls += ' border-l border-slate-200';
+
+          if (cellHl) {
+            const st = COLOR_STYLES[cellHl.color];
+            tdCls += ` ${st.bg} ${st.text} font-bold`;
+            if (cellHl.ring) tdCls += ` ${st.ring}`;
+            if (cellHl.pop) tdCls += ' cell-pop';
+          } else if (isColHl && !isRowHl) {
+            tdCls += ` ${ROW_TINTS[colHighlight.color] || ''}`;
+          }
+
+          const displayVal = val === null
+            ? `<span class="text-slate-300 select-none">·</span>`
+            : val.format();
+
+          html += `<td class="${tdCls}">${displayVal}</td>`;
+        }
+
+        // Colonne Ratio
+        if (showRatio) {
+          if (isZRow) {
+            html += `<td class="py-2.5 px-3 border-l border-amber-200 bg-slate-50 text-slate-300">—</td>`;
+          } else {
+            const rObj = ratios ? ratios[i] : null;
+            let rCls = 'py-2.5 px-3 border-l border-amber-200 text-xs';
+            let rText = '<span class="text-slate-300">·</span>';
+            if (rObj) {
+              if (rObj.valid) {
+                rText = `<span class="font-bold">${rObj.val.format()}</span>`;
+                if (ratioHighlightRow === i) {
+                  rCls += ' bg-amber-100 text-amber-900 ring-2 ring-amber-500 ring-inset cell-pop';
+                } else {
+                  rCls += ' bg-amber-50/40 text-amber-900';
+                }
+              } else {
+                rText = `<span class="text-rose-500 font-sans italic">Non éligible</span>`;
+                if (ratioHighlightRow === i) {
+                  rCls += ' bg-rose-50 ring-2 ring-rose-300 ring-inset';
+                }
+              }
+            }
+            html += `<td class="${rCls}">${rText}</td>`;
+          }
+        }
+
+        html += `</tr>`;
+      }
+
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    function renderSolutionSummary(step) {
+      const { n, m, A, b } = currentProblem;
+      const summaryCard = document.getElementById('summaryCard');
+      const summaryContent = document.getElementById('summaryContent');
+
+      if (step.isOptimal && step.solution) {
+        const { values, zVal } = step.solution;
+        summaryCard.classList.remove('hidden', 'border-slate-200');
+        summaryCard.classList.add('border-emerald-300', 'bg-emerald-50/30');
+
+        let decVarsHtml = '';
+        for (let j = 0; j < n; j++) {
+          const name = `x${subIndex(j + 1)}`;
+          decVarsHtml += `
+            <div class="p-3 rounded-xl bg-white border border-emerald-200 flex items-center justify-between">
+              <span class="font-mono font-bold text-slate-700">${name}</span>
+              <span class="font-mono font-bold text-lg text-emerald-700">${values[name].format()}</span>
+            </div>
+          `;
+        }
+
+        let slackVarsHtml = '';
+        for (let i = 0; i < m; i++) {
+          const name = `e${subIndex(i + 1)}`;
+          slackVarsHtml += `
+            <div class="px-3 py-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between text-xs">
+              <span class="font-mono font-semibold text-slate-500">${name} (écart)</span>
+              <span class="font-mono font-bold text-slate-700">${values[name].format()}</span>
+            </div>
+          `;
+        }
+
+        // Vérification des contraintes
+        let checkHtml = '';
+        for (let i = 0; i < m; i++) {
+          let lhs = ZERO;
+          for (let j = 0; j < n; j++) {
+            lhs = lhs.add(A[i][j].mul(values[`x${subIndex(j + 1)}`]));
+          }
+          checkHtml += `<div class="text-xs font-mono text-slate-600">C${i + 1} : ${lhs.format()} ≤ ${b[i].format()} <span class="text-emerald-600 font-bold">✓</span></div>`;
+        }
+
+        summaryContent.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-200">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Résultat Final</span>
+              <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">Solution Optimale Trouvée</h3>
+            </div>
+            <div class="px-5 py-3 rounded-2xl bg-emerald-600 text-white shadow-sm text-center">
+              <div class="text-xs uppercase tracking-wider opacity-90">Maximum</div>
+              <div class="font-mono text-2xl font-extrabold">Z* = ${zVal.format()}</div>
+            </div>
+          </div>
+          <div class="mt-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Variables de décision</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">${decVarsHtml}</div>
+          </div>
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Variables d'écart</div>
+              <div class="grid grid-cols-2 gap-2">${slackVarsHtml}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Vérification des contraintes</div>
+              <div class="space-y-1">${checkHtml}</div>
+            </div>
+          </div>
+        `;
+      } else if (step.iterSolution) {
+        const { values, zVal } = step.iterSolution;
+        summaryCard.classList.remove('hidden', 'border-emerald-300', 'bg-emerald-50/30');
+        summaryCard.classList.add('border-slate-200');
+
+        const allPairs = Object.entries(values)
+          .map(([k, v]) => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-xs font-semibold text-slate-700">${k} = ${v.format()}</span>`)
+          .join('');
+
+        summaryContent.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h4 class="text-sm font-bold text-slate-800">Solution de base actuelle (Itération ${step.iteration})</h4>
+            <span class="font-mono text-sm font-bold text-indigo-700">Z = ${zVal.format()}</span>
+          </div>
+          <div class="flex flex-wrap gap-2">${allPairs}</div>
+        `;
+      } else {
+        summaryCard.classList.add('hidden');
+      }
+    }
+
+    function renderCurrentStep() {
+      if (!timeline.length) return;
+      const step = timeline[currentStepIdx];
+      const { n, m } = currentProblem;
+      const total = timeline.length;
+
+      // Barre de navigation & progression
+      document.getElementById('btnPrev').disabled = currentStepIdx === 0;
+      document.getElementById('btnNext').disabled = currentStepIdx === total - 1;
+      document.getElementById('btnSkipLine').disabled = currentStepIdx === total - 1;
+      document.getElementById('btnSkipIter').disabled = currentStepIdx === total - 1;
+      document.getElementById('btnGoEnd').disabled = currentStepIdx === total - 1;
+
+      document.getElementById('stepPositionText').textContent =
+        `Itération ${step.iteration} • ${step.phaseLabel} • ${step.rowLabel} • Col. ${step.colLabel}`;
+      document.getElementById('stepCounterText').textContent = `Sous-étape ${currentStepIdx + 1} / ${total}`;
+      document.getElementById('progressBar').style.width = `${((currentStepIdx + 1) / total) * 100}%`;
+
+      // Panneau d'explication
+      document.getElementById('phaseBadge').textContent = step.phaseLabel;
+      document.getElementById('stepTitle').textContent = step.title;
+      document.getElementById('stepDescription').innerHTML = step.description();
+
+      // Légende des couleurs
+      const legendEl = document.getElementById('colorLegend');
+      if (step.legend && step.legend.length > 0) {
+        legendEl.innerHTML = step.legend.map(item => `
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+            <span class="w-2.5 h-2.5 rounded-full ${COLOR_STYLES[item.color].dot}"></span>
+            ${item.label}
+          </span>
+        `).join('');
+      } else {
+        legendEl.innerHTML = '';
+      }
+
+      // Formule
+      const formulaBox = document.getElementById('formulaBox');
+      if (step.formula) {
+        formulaBox.innerHTML = step.formula();
+        formulaBox.classList.remove('hidden');
+      } else {
+        formulaBox.classList.add('hidden');
+      }
+
+      // Forme standard (uniquement étape 0)
+      const stdCard = document.getElementById('standardFormCard');
+      if (step.showStandardForm) {
+        document.getElementById('standardFormContent').innerHTML = buildStandardFormHtml(currentProblem);
+        stdCard.classList.remove('hidden');
+      } else {
+        stdCard.classList.add('hidden');
+      }
+
+      // Ancien Tableau (affiché en Phase C et D)
+      const oldWrapper = document.getElementById('oldTableWrapper');
+      const arrow = document.getElementById('transitionArrow');
+      if (step.showOldTable) {
+        oldWrapper.classList.remove('hidden');
+        arrow.classList.remove('hidden');
+        document.getElementById('oldTableTitle').innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          ${step.oldTableTitle}
+        `;
+        const oldBz = step.oldTable[m][n + m];
+        document.getElementById('oldTableZBadge').textContent = `Z = ${oldBz.neg().format()} (b_Z = ${oldBz.format()})`;
+        document.getElementById('oldTableMount').innerHTML = renderSimplexTable(
+          step.oldTable,
+          step.oldBasis,
+          n,
+          m,
+          {
+            rowHighlight: step.highlights.oldRowHighlight || null,
+            cellHighlights: step.highlights.oldCells || [],
+          }
+        );
+      } else {
+        oldWrapper.classList.add('hidden');
+        arrow.classList.add('hidden');
+      }
+
+      // Tableau Principal / Nouveau Tableau
+      document.getElementById('mainTableTitle').innerHTML = `
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+        ${step.mainTableTitle}
+      `;
+      const mainBz = step.mainTable[m][n + m];
+      document.getElementById('mainTableZBadge').textContent = mainBz !== null
+        ? `Z = ${mainBz.neg().format()} (b_Z = ${mainBz.format()})`
+        : 'Z en cours de calcul…';
+
+      document.getElementById('mainTableMount').innerHTML = renderSimplexTable(
+        step.mainTable,
+        step.mainBasis,
+        n,
+        m,
+        {
+          showRatio: step.showRatio,
+          ratios: step.ratios || null,
+          ratioHighlightRow: step.highlights.ratioHighlightRow ?? -1,
+          colHighlight: step.highlights.mainColHighlight || null,
+          rowHighlight: step.highlights.mainRowHighlight || null,
+          cellHighlights: step.highlights.mainCells || [],
+        }
+      );
+
+      // Résumé / Solution optimale
+      renderSolutionSummary(step);
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION ET CONTRÔLES
+    // =========================================================================
+    function goNext() {
+      if (currentStepIdx < timeline.length - 1) {
+        currentStepIdx++;
+        renderCurrentStep();
+      }
+    }
+
+    function goPrev() {
+      if (currentStepIdx > 0) {
+        currentStepIdx--;
+        renderCurrentStep();
+      }
+    }
+
+    function skipCurrentLine() {
+      const curGroup = timeline[currentStepIdx].lineGroupId;
+      let idx = currentStepIdx;
+      while (idx + 1 < timeline.length && timeline[idx + 1].lineGroupId === curGroup) {
+        idx++;
+      }
+      if (idx === currentStepIdx && idx + 1 < timeline.length) {
+        idx++;
+      }
+      currentStepIdx = idx;
+      renderCurrentStep();
+    }
+
+    function skipCurrentIteration() {
+      const curIter = timeline[currentStepIdx].iterGroupId;
+      let idx = currentStepIdx;
+      while (idx + 1 < timeline.length && timeline[idx + 1].iterGroupId === curIter) {
+        idx++;
+      }
+      if (idx === currentStepIdx && idx + 1 < timeline.length) {
+        idx++;
+      }
+      currentStepIdx = idx;
+      renderCurrentStep();
+    }
+
+    function goEnd() {
+      currentStepIdx = timeline.length - 1;
+      renderCurrentStep();
+    }
+
+    function setDisplayMode(mode) {
+      displayMode = mode;
+      const btnFrac = document.getElementById('btnModeFraction');
+      const btnDec = document.getElementById('btnModeDecimal');
+      if (mode === 'fraction') {
+        btnFrac.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-indigo-700 shadow-sm';
+        btnDec.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900';
+      } else {
+        btnDec.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-indigo-700 shadow-sm';
+        btnFrac.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900';
+      }
+      if (timeline.length > 0 && !document.getElementById('solverSection').classList.contains('hidden')) {
+        renderCurrentStep();
+      }
+    }
+
+    // =========================================================================
+    // 7. INITIALISATION DES ÉVÉNEMENTS
+    // =========================================================================
+    document.getElementById('selectVars').addEventListener('change', () => {
+      renderInputForm(
+        Number(document.getElementById('selectVars').value),
+        Number(document.getElementById('selectCons').value)
+      );
+    });
+
+    document.getElementById('selectCons').addEventListener('change', () => {
+      renderInputForm(
+        Number(document.getElementById('selectVars').value),
+        Number(document.getElementById('selectCons').value)
+      );
+    });
+
+    document.getElementById('btnStart').addEventListener('click', () => {
+      hideError();
+      try {
+        currentProblem = readProblemFromForm();
+        timeline = buildSimplexTimeline(currentProblem);
+        currentStepIdx = 0;
+        document.getElementById('setupSection').classList.add('hidden');
+        document.getElementById('solverSection').classList.remove('hidden');
+        document.getElementById('btnEditProblem').classList.remove('hidden');
+        renderCurrentStep();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        showError(err.message || 'Erreur lors de la lecture du problème.');
+      }
+    });
+
+    document.getElementById('btnEditProblem').addEventListener('click', () => {
+      hideError();
+      document.getElementById('solverSection').classList.add('hidden');
+      document.getElementById('setupSection').classList.remove('hidden');
+      document.getElementById('btnEditProblem').classList.add('hidden');
+    });
+
+    document.getElementById('btnNext').addEventListener('click', goNext);
+    document.getElementById('btnPrev').addEventListener('click', goPrev);
+    document.getElementById('btnSkipLine').addEventListener('click', skipCurrentLine);
+    document.getElementById('btnSkipIter').addEventListener('click', skipCurrentIteration);
+    document.getElementById('btnGoEnd').addEventListener('click', goEnd);
+
+    document.getElementById('btnModeFraction').addEventListener('click', () => setDisplayMode('fraction'));
+    document.getElementById('btnModeDecimal').addEventListener('click', () => setDisplayMode('decimal'));
+
+    // Raccourcis clavier (Flèche droite / Espace = Suivant, Flèche gauche = Précédent)
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('solverSection').classList.contains('hidden')) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goPrev();
+      }
+    });
+
+    // Charger l'exemple classique au démarrage
+    loadPreset(0);
+  </script>
+</body>
+</html>

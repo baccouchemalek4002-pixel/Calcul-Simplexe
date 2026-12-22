@@ -1122,16 +1122,18 @@
     }
 
     /* Surlignages de colonnes, lignes et cellules */
+    .coeff-input.is-invalid { border: 2px solid var(--rose); background: var(--rose-bg); }
+
     .hl-col-blue { background: #eff6ff !important; }
     .hl-col-rose { background: #fef2f2 !important; }
     .hl-row-amber td { background: #fffbeb !important; }
     .hl-row-green td { background: #f0fdf4 !important; }
 
-    .cell-hl-blue { background: #dbeafe !important; color: var(--blue-text); box-shadow: inset 0 0 0 2px var(--blue); }
-    .cell-hl-orange { background: #ffedd5 !important; color: var(--orange-text); box-shadow: inset 0 0 0 2px var(--orange); }
-    .cell-hl-violet { background: #ede9fe !important; color: var(--violet-text); box-shadow: inset 0 0 0 2px var(--violet); }
-    .cell-hl-green { background: #dcfce7 !important; color: var(--green-text); box-shadow: inset 0 0 0 2px var(--green); }
-    .cell-hl-rose { background: #fee2e2 !important; color: var(--rose-text); box-shadow: inset 0 0 0 2px var(--rose); }
+    .simplex-table td.cell-hl-blue { background: #dbeafe !important; color: var(--blue-text); box-shadow: inset 0 0 0 2px var(--blue); }
+    .simplex-table td.cell-hl-orange { background: #ffedd5 !important; color: var(--orange-text); box-shadow: inset 0 0 0 2px var(--orange); }
+    .simplex-table td.cell-hl-violet { background: #ede9fe !important; color: var(--violet-text); box-shadow: inset 0 0 0 2px var(--violet); }
+    .simplex-table td.cell-hl-green { background: #dcfce7 !important; color: var(--green-text); box-shadow: inset 0 0 0 2px var(--green); }
+    .simplex-table td.cell-hl-rose { background: #fee2e2 !important; color: var(--rose-text); box-shadow: inset 0 0 0 2px var(--rose); }
 
     /* Effet de survol depuis une carte de formule (sans aucun décalage de layout) */
     @keyframes gentlePulse {
@@ -1465,7 +1467,7 @@
         </label>
 
         <button id="btnToggleLayout" type="button" class="btn btn-subtle hidden">
-          Affichage : Auto (côte à côte ≥ 1280px)
+          Disposition : Auto (côte à côte ≥ 1280px)
         </button>
       </div>
 
@@ -1546,33 +1548,23 @@
       }
 
       static parse(input) {
-        const s = String(input).trim().replace(',', '.');
-        if (s === '' || s === '-' || s === '+') {
-          throw new Error(`Valeur numérique invalide : "${input}"`);
-        }
-        if (s.includes('/')) {
-          const parts = s.split('/');
-          if (parts.length !== 2) throw new Error(`Fraction invalide : "${input}"`);
-          const n = BigInt(parts[0].trim());
-          const d = BigInt(parts[1].trim());
-          if (d === 0n) throw new Error(`Dénominateur nul dans "${input}"`);
-          return new Fraction(n, d);
-        }
-        if (s.includes('.')) {
-          const neg = s.startsWith('-');
-          const clean = s.replace(/^[-+]/, '');
-          const [intPart, decPart] = clean.split('.');
-          if (!/^\d*$/.test(intPart) || !/^\d+$/.test(decPart)) {
-            throw new Error(`Nombre décimal invalide : "${input}"`);
+        // Virgule décimale et signe « moins » typographique acceptés
+        const s = String(input).trim().replace(/\u2212/g, '-').replace(/,/g, '.');
+        const parts = s.split('/').map(p => p.trim());
+        if (parts.length > 2) throw new Error(`Fraction invalide : « ${input} »`);
+        const readDecimal = (t) => {
+          if (!/^[-+]?(\d+(\.\d*)?|\.\d+)$/.test(t)) {
+            throw new Error(`Valeur numérique invalide : « ${input} »`);
           }
-          const den = 10n ** BigInt(decPart.length);
+          const [intPart, decPart = ''] = t.replace(/^[-+]/, '').split('.');
           const num = BigInt((intPart || '0') + decPart);
-          return new Fraction(neg ? -num : num, den);
-        }
-        if (!/^[-+]?\d+$/.test(s)) {
-          throw new Error(`Nombre invalide : "${input}"`);
-        }
-        return new Fraction(BigInt(s), 1n);
+          return new Fraction(t.startsWith('-') ? -num : num, 10n ** BigInt(decPart.length));
+        };
+        const top = readDecimal(parts[0]);
+        if (parts.length === 1) return top;
+        const bottom = readDecimal(parts[1]);
+        if (bottom.num === 0n) throw new Error(`Dénominateur nul dans « ${input} »`);
+        return top.div(bottom);
       }
 
       add(o) { return new Fraction(this.num * o.den + o.num * this.den, this.den * o.den); }
@@ -1600,7 +1592,10 @@
       toDecimalString(digits = 2) {
         if (this.den === 1n) return this.num.toString();
         const val = Number(this.num) / Number(this.den);
-        return Number.isInteger(val) ? val.toString() : val.toFixed(digits);
+        const exact = (this.num * 10n ** BigInt(digits)) % this.den === 0n;
+        let str = val.toFixed(digits);
+        if (!exact && Number(str) === 0) str = val.toPrecision(2);
+        return exact ? str : `≈${str}`;
       }
 
       format(mode = displayMode) {
@@ -1674,7 +1669,9 @@
 
     function showError(msg) {
       document.getElementById('errorText').textContent = msg;
-      document.getElementById('errorBanner').classList.remove('hidden');
+      const banner = document.getElementById('errorBanner');
+      banner.classList.remove('hidden');
+      banner.scrollIntoView({ block: 'nearest' });
     }
 
     function hideError() {
@@ -1710,6 +1707,12 @@
       const objContainer = document.getElementById('objectiveContainer');
       const consContainer = document.getElementById('constraintsContainer');
 
+      // Mémoriser la saisie en cours avant de reconstruire la grille
+      const typed = {};
+      if (!values) {
+        document.querySelectorAll('.coeff-input').forEach(el => { typed[el.id] = el.value; });
+      }
+
       let objHtml = `<span class="mono" style="font-weight:800; color:var(--blue); margin-right:4px;">Max Z =</span>`;
       for (let j = 0; j < n; j++) {
         const val = values ? values.c[j] : (j === 0 ? '40' : '30');
@@ -1724,7 +1727,7 @@
         let rowHtml = `<div class="constraint-row">`;
         rowHtml += `<span class="constraint-tag">C${i + 1}</span>`;
         for (let j = 0; j < n; j++) {
-          const val = values ? values.A[i][j] : (i === j ? '1' : '1');
+          const val = values ? values.A[i][j] : '1';
           if (j > 0) rowHtml += `<span class="op-label">+</span>`;
           rowHtml += `<input type="text" id="a_${i}_${j}" value="${val}" class="coeff-input" aria-label="Coefficient a${i + 1},${j + 1}" />`;
           rowHtml += `<span class="var-label">x${subIndex(j + 1)}</span>`;
@@ -1736,6 +1739,20 @@
         consHtml += rowHtml;
       }
       consContainer.innerHTML = consHtml;
+      for (const [id, value] of Object.entries(typed)) {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+      }
+    }
+
+    function readField(id, label) {
+      const el = document.getElementById(id);
+      try {
+        return Fraction.parse(el.value);
+      } catch (err) {
+        el.classList.add('is-invalid');
+        throw new Error(`${label} — ${err.message}`);
+      }
     }
 
     function loadPreset(idx) {
@@ -1751,17 +1768,18 @@
       const m = Number(document.getElementById('selectCons').value);
       const c = [];
       for (let j = 0; j < n; j++) {
-        c.push(Fraction.parse(document.getElementById(`c_${j}`).value));
+        c.push(readField(`c_${j}`, `Coefficient c${subIndex(j + 1)}`));
       }
       const A = [];
       const b = [];
       for (let i = 0; i < m; i++) {
         const row = [];
         for (let j = 0; j < n; j++) {
-          row.push(Fraction.parse(document.getElementById(`a_${i}_${j}`).value));
+          row.push(readField(`a_${i}_${j}`, `Contrainte C${i + 1}, coefficient de x${subIndex(j + 1)}`));
         }
-        const bi = Fraction.parse(document.getElementById(`b_${i}`).value);
+        const bi = readField(`b_${i}`, `Second membre b${subIndex(i + 1)}`);
         if (bi.isNeg()) {
+          document.getElementById(`b_${i}`).classList.add('is-invalid');
           throw new Error(`Le second membre b${subIndex(i + 1)} doit être ≥ 0 (valeur saisie : ${bi.toFractionString()}).`);
         }
         A.push(row);
@@ -1834,6 +1852,56 @@
       return { values, zVal, inBasis };
     }
 
+    // Cherche une AUTRE solution de même valeur Z* à partir du tableau optimal.
+    // On fait entrer les variables hors base de coefficient nul sur la ligne Z ;
+    // les pivots dégénérés (ratio 0) sont tous explorés.
+    function findAlternativeOptimum(table, basis, n, m) {
+      const colNames = getColNames(n, m);
+      const rhs = n + m;
+      const keyOf = bs => bs.slice(0, m).sort().join('|');
+      const seen = new Set([keyOf(basis)]);
+      const queue = [{ t: table, bs: basis, depth: 0 }];
+      while (queue.length) {
+        const { t, bs, depth } = queue.shift();
+        for (let j = 0; j < n + m; j++) {
+          if (bs.includes(colNames[j]) || !t[m][j].isZero()) continue;
+          let min = null;
+          let rows = [];
+          for (let i = 0; i < m; i++) {
+            if (!t[i][j].isPos()) continue;
+            const r = t[i][rhs].div(t[i][j]);
+            if (min === null || r.cmp(min) < 0) { min = r; rows = [i]; }
+            else if (r.cmp(min) === 0) rows.push(i);
+          }
+          if (min === null || min.isPos()) return { variable: colNames[j], depth };
+          for (const p of rows) {
+            const nextBasis = [...bs];
+            nextBasis[p] = colNames[j];
+            const key = keyOf(nextBasis);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const pivotLine = t[p].map(v => v.div(t[p][j]));
+            const next = t.map((row, i) => i === p ? pivotLine : row.map((v, k) => v.sub(row[j].mul(pivotLine[k]))));
+            queue.push({ t: next, bs: nextBasis, depth: depth + 1 });
+          }
+        }
+      }
+      return null;
+    }
+
+    function uniquenessMessage(table, basis, n, m) {
+      const colNames = getColNames(n, m);
+      const alt = findAlternativeOptimum(table, basis, n, m);
+      if (alt) {
+        const how = alt.depth > 0 ? ' (après un ou plusieurs pivots dégénérés)' : '';
+        return { multiple: true, text: `<strong>Optima multiples :</strong> en faisant entrer en base <strong>${alt.variable}</strong>, dont le coefficient sur la ligne Z est nul${how}, on obtient une autre solution avec le même Z*. Il existe donc une <strong>infinité de solutions optimales</strong> ; celle affichée n'en est qu'une.` };
+      }
+      const hasZero = colNames.slice(0, n + m).some((name, j) => !basis.includes(name) && table[m][j].isZero());
+      return { multiple: false, text: hasZero
+        ? `Une variable hors base a un coefficient nul sur la ligne Z, mais la dégénérescence empêche tout déplacement : la solution optimale est <strong>unique</strong>.`
+        : `Aucune variable hors base n'a un coefficient nul sur la ligne Z : la solution optimale est <strong>unique</strong>.` };
+    }
+
     function buildSimplexTimeline(prob, conv) {
       const { n, m, c, A, b } = prob;
       const colNames = getColNames(n, m);
@@ -1882,8 +1950,12 @@
         highlights: {},
       });
 
-      const MAX_ITERATIONS = 15;
-      for (let iter = 1; iter <= MAX_ITERATIONS; iter++) {
+      // Pas de plafond arbitraire : la règle de Bland garantit l'arrêt en cas de cyclage.
+      const basisKey = bs => bs.slice(0, m).sort().join('|');
+      const visitedBases = new Set([basisKey(basis)]);
+      let useBland = false;
+      for (let iter = 1; ; iter++) {
+        if (iter > 1000) throw new Error('Nombre maximal d\'itérations dépassé.');
         const iterGroupId = `iter${iter}`;
 
         // =====================================================================
@@ -1893,21 +1965,17 @@
         let bestCoeff = ZERO;
         for (let j = 0; j < n + m; j++) {
           const val = table[m][j];
-          if (isFr) {
-            if (val.cmp(bestCoeff) > 0) {
-              bestCoeff = val;
-              pivotCol = j;
-            }
-          } else {
-            if (val.cmp(bestCoeff) < 0) {
-              bestCoeff = val;
-              pivotCol = j;
-            }
+          const improves = isFr ? val.isPos() : val.isNeg();
+          const better = pivotCol === -1 || (!useBland && (isFr ? val.cmp(bestCoeff) > 0 : val.cmp(bestCoeff) < 0));
+          if (improves && better) {
+            bestCoeff = val;
+            pivotCol = j;
           }
         }
 
         if (pivotCol === -1) {
           const sol = extractSolution(table, basis, n, m, conv);
+          sol.uniqueness = uniquenessMessage(table, basis, n, m);
           steps.push({
             iteration: iter,
             phaseLabel: 'Solution Optimale',
@@ -1915,6 +1983,7 @@
             lineGroupId: `iter${iter}_opt`,
             iterGroupId,
             title: "Critère d'arrêt vérifié — Solution Optimale atteinte !",
+            pedagogicalNote: sol.uniqueness.text,
             description: () => isFr
               ? `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≤ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`
               : `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≥ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`,
@@ -1933,6 +2002,7 @@
         }
 
         const enteringVar = colNames[pivotCol];
+        const enterTies = colNames.slice(0, n + m).filter((_, j) => table[m][j].cmp(bestCoeff) === 0);
         steps.push({
           iteration: iter,
           phaseLabel: 'Phase A • Variable entrante',
@@ -1940,7 +2010,12 @@
           lineGroupId: `iter${iter}_phaseA`,
           iterGroupId,
           title: `Choix de la variable entrante : ${enteringVar}`,
-          description: () => isFr
+          pedagogicalNote: useBland
+            ? `<strong>Règle de Bland (anti-cyclage) :</strong> on ne prend plus le meilleur coefficient, mais la première colonne améliorante (plus petit indice).`
+            : (enterTies.length > 1 ? `Égalité entre ${enterTies.join(', ')} : on peut choisir l'une ou l'autre. Par convention, on prend ici la première.` : null),
+          description: () => useBland
+            ? `Sur la ligne <strong>Z</strong>, la première colonne de coefficient strictement ${isFr ? 'positif' : 'négatif'} est <strong>${enteringVar}</strong> (<strong class="mono">${bestCoeff.format()}</strong>). La variable <strong>${enteringVar}</strong> entre donc en base.`
+            : isFr
             ? `Sur la ligne <strong>Z</strong>, le plus grand coefficient strictement positif est <strong class="mono" style="color:var(--blue);">${bestCoeff.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`
             : `Sur la ligne <strong>Z</strong>, le coefficient strictement négatif le plus petit est <strong class="mono" style="color:var(--blue);">${bestCoeff.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`,
           showOldTable: false,
@@ -1970,7 +2045,9 @@
           if (isValid) {
             ratioVal = bi.div(aip);
             ratios[i] = { valid: true, val: ratioVal };
-            if (minRatio === null || ratioVal.cmp(minRatio) < 0) {
+            const blandTie = useBland && minRatio !== null && ratioVal.cmp(minRatio) === 0
+              && colNames.indexOf(basis[i]) < colNames.indexOf(basis[pivotRow]);
+            if (minRatio === null || ratioVal.cmp(minRatio) < 0 || blandTie) {
               minRatio = ratioVal;
               pivotRow = i;
             }
@@ -2024,7 +2101,7 @@
             lineGroupId: `iter${iter}_unbounded`,
             iterGroupId,
             title: 'Problème non borné détecté !',
-            description: () => `Tous les coefficients de la colonne pivot <strong>${enteringVar}</strong> sont ≤ 0. La fonction objectif Z peut croître indéfiniment sans maximum fini.`,
+            description: () => `Dans les lignes de contraintes, tous les coefficients de la colonne pivot <strong>${enteringVar}</strong> sont ≤ 0 : aucune contrainte ne limite l'augmentation de <strong>${enteringVar}</strong>. Z peut donc croître indéfiniment : le programme n'admet <strong>pas de maximum fini</strong>.`,
             showOldTable: false,
             showRatio: true,
             ratios: ratios.map(r => (r ? { ...r } : null)),
@@ -2041,14 +2118,25 @@
 
         const leavingVar = basis[pivotRow];
         const pivotVal = table[pivotRow][pivotCol];
+        const tiedRows = ratios
+          .map((r, i) => (r.valid && r.val.cmp(minRatio) === 0 ? basis[i] : null))
+          .filter(Boolean);
+        const ratioNotes = [];
+        if (tiedRows.length > 1) {
+          ratioNotes.push(`<strong>Égalité de ratios</strong> entre les lignes ${tiedRows.join(', ')} : ${useBland ? 'la règle de Bland fait sortir la variable de plus petit indice' : 'on retient ici la première ligne'}. Au tableau suivant, une variable de base vaudra 0 (solution dégénérée).`);
+        }
+        if (minRatio.isZero()) {
+          ratioNotes.push(`<strong>Pivot dégénéré</strong> (ratio nul) : la base change, mais la solution et Z restent identiques.`);
+        }
         steps.push({
           iteration: iter,
           phaseLabel: 'Phase B • Pivot identifié',
-          shortLocation: `Itération ${iter} • Phase B : Pivot = ${pivotVal.format()}`,
+          shortLocation: () => `Itération ${iter} • Phase B : Pivot = ${pivotVal.format()}`,
           lineGroupId: `iter${iter}_phaseB_sel`,
           iterGroupId,
-          title: `Variable sortante : ${leavingVar} • Pivot = ${pivotVal.format()}`,
-          description: () => `Le plus petit ratio positif est <strong class="mono" style="color:var(--green);">${minRatio.format()}</strong> sur la ligne <strong>${leavingVar}</strong>. Donc <strong>${leavingVar}</strong> sort de la base et <strong>${enteringVar}</strong> la remplace. Le <strong>Pivot</strong> à l'intersection vaut <strong class="mono" style="color:var(--orange);">${pivotVal.format()}</strong>.`,
+          title: () => `Variable sortante : ${leavingVar} • Pivot = ${pivotVal.format()}`,
+          pedagogicalNote: ratioNotes.join('<br>') || null,
+          description: () => `Le plus petit ratio (positif ou nul) est <strong class="mono" style="color:var(--green);">${minRatio.format()}</strong> sur la ligne <strong>${leavingVar}</strong>. Donc <strong>${leavingVar}</strong> sort de la base et <strong>${enteringVar}</strong> la remplace. Le <strong>Pivot</strong> à l'intersection vaut <strong class="mono" style="color:var(--orange);">${pivotVal.format()}</strong>.`,
           showOldTable: false,
           showRatio: true,
           ratios: ratios.map(r => (r ? { ...r } : null)),
@@ -2085,7 +2173,7 @@
             lineGroupId: `iter${iter}_row_${pivotRow}`,
             iterGroupId,
             title: `Normalisation de la ligne pivot (${leavingVar} → ${enteringVar}) — Colonne ${colName}`,
-            rowOperation: `L_pivot_norm(${enteringVar}) = L_anc(${leavingVar}) ÷ ${pivotVal.format()}`,
+            rowOperation: () => `L_pivot_norm(${enteringVar}) = L_anc(${leavingVar}) ÷ ${fmtParen(pivotVal)}`,
             description: () => `On divise l'ancienne valeur <strong>①</strong> par le Pivot <strong>② (${pivotVal.format()})</strong> pour obtenir la cellule de la ligne pivot normalisée dans le Nouveau tableau.`,
             pedagogicalNote: `Cette ligne pivot normalisée (repérée par sa bordure gauche violette) servira de référence <strong>③</strong> pour calculer toutes les autres lignes en Phase D.`,
             formulaCards: () => ({
@@ -2148,7 +2236,7 @@
               lineGroupId,
               iterGroupId,
               title: `Mise à jour de la ligne ${rowName} — Colonne ${colName}`,
-              rowOperation: `L_nouv(${rowName}) = L_anc(${rowName}) − ${fmtParen(factor)} × L_pivot_norm(${enteringVar})`,
+              rowOperation: () => `L_nouv(${rowName}) = L_anc(${rowName}) − ${fmtParen(factor)} × L_pivot_norm(${enteringVar})`,
               description: () => factor.isZero()
                 ? `Le facteur à annuler dans la colonne pivot vaut <strong>0</strong> : la cellule <strong>[${rowName}, ${colName}]</strong> reste identique à l'ancienne valeur.`
                 : `Pour obtenir la nouvelle cellule <strong>[${rowName}, ${colName}]</strong>, on soustrait à l'ancienne valeur <strong>①</strong> le produit du facteur à annuler <strong>②</strong> par la ligne pivot normalisée <strong>③</strong> (même colonne <strong>${colName}</strong>).`,
@@ -2195,7 +2283,14 @@
         // PHASE E : Fin d'itération
         // =====================================================================
         const iterSol = extractSolution(table, basis, n, m, conv);
+        let cycleNote = null;
+        if (!useBland && visitedBases.has(basisKey(basis))) {
+          useBland = true;
+          cycleNote = `<strong>Cyclage détecté :</strong> cette base a déjà été rencontrée. Avec la règle du meilleur coefficient, le simplexe tournerait en rond indéfiniment. À partir de maintenant, on applique la <strong>règle de Bland</strong>, qui garantit l'arrêt.`;
+        }
+        visitedBases.add(basisKey(basis));
         steps.push({
+          pedagogicalNote: cycleNote,
           iteration: iter,
           phaseLabel: `Phase E • Fin d'itération ${iter}`,
           shortLocation: `Itération ${iter} • Tableau complet`,
@@ -2422,7 +2517,7 @@
       const content = document.getElementById('summaryContent');
 
       if (step.isOptimal && step.solution) {
-        const { values, zVal, inBasis } = step.solution;
+        const { values, zVal, inBasis, uniqueness } = step.solution;
         card.classList.remove('hidden');
         card.classList.add('is-optimal');
 
@@ -2463,16 +2558,17 @@
           for (let j = 0; j < n; j++) {
             const xv = values[`x${subIndex(j + 1)}`];
             lhs = lhs.add(A[i][j].mul(xv));
-            parts.push(`${A[i][j].format()}×${xv.format()}`);
+            parts.push(`${fmtParen(A[i][j])}×${fmtParen(xv)}`);
           }
           const slackVal = values[`e${subIndex(i + 1)}`];
+          const ok = lhs.cmp(b[i]) <= 0 && !slackVal.isNeg() && lhs.add(slackVal).cmp(b[i]) === 0;
           checkRows += `
             <tr class="mono">
               <td><strong>C${i + 1}</strong></td>
               <td>${parts.join(' + ')}</td>
               <td><strong>${lhs.format()} ≤ ${b[i].format()}</strong></td>
               <td>e${subIndex(i + 1)} = ${slackVal.format()}</td>
-              <td style="color:var(--green); font-weight:800;">✓ Vérifiée</td>
+              <td style="color:var(${ok ? '--green' : '--rose'}); font-weight:800;">${ok ? (slackVal.isZero() ? '✓ Saturée' : '✓ Vérifiée') : '✗ Violée'}</td>
             </tr>
           `;
         }
@@ -2481,7 +2577,7 @@
           <div class="summary-head">
             <div>
               <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--green);">Résultat Final</div>
-              <h3 style="margin:2px 0 0; font-size:19px;">Solution Optimale Trouvée</h3>
+              <h3 style="margin:2px 0 0; font-size:19px;">${uniqueness.multiple ? 'Une solution optimale (parmi une infinité)' : 'Solution Optimale Trouvée'}</h3>
             </div>
             <div class="z-star-box">
               <div class="z-star-label">Maximum</div>
@@ -2550,6 +2646,8 @@
       }
     }
 
+    const resolveText = v => (typeof v === 'function' ? v() : v);
+
     function renderCurrentStep() {
       if (!timeline.length) return;
       const step = timeline[currentStepIdx];
@@ -2564,17 +2662,17 @@
       document.getElementById('btnGoEnd').disabled = currentStepIdx === total - 1;
 
       document.getElementById('stepPositionText').textContent =
-        `Étape ${currentStepIdx + 1} / ${total} • ${step.shortLocation}`;
+        `Étape ${currentStepIdx + 1} / ${total} • ${resolveText(step.shortLocation)}`;
       document.getElementById('progressBar').style.width = `${((currentStepIdx + 1) / total) * 100}%`;
 
       // Explication
       document.getElementById('phaseBadge').textContent = step.phaseLabel;
-      document.getElementById('stepTitle').textContent = step.title;
+      document.getElementById('stepTitle').textContent = resolveText(step.title);
       document.getElementById('stepDescription').innerHTML = step.description();
 
       const rowOp = document.getElementById('rowOperationBanner');
       if (step.rowOperation) {
-        rowOp.textContent = step.rowOperation;
+        rowOp.textContent = resolveText(step.rowOperation);
         rowOp.classList.remove('hidden');
       } else {
         rowOp.classList.add('hidden');
@@ -2653,6 +2751,7 @@
     // =========================================================================
     function startSolver() {
       hideError();
+      document.querySelectorAll('.coeff-input.is-invalid').forEach(el => el.classList.remove('is-invalid'));
       try {
         currentProblem = readProblemFromForm();
         timeline = buildSimplexTimeline(currentProblem, convention);
@@ -2783,8 +2882,11 @@
 
     document.addEventListener('keydown', (e) => {
       if (document.getElementById('solverSection').classList.contains('hidden')) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return; // ne pas bloquer les raccourcis du navigateur
       const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && e.target.type !== 'checkbox')) return;
+      // Espace sur un bouton ou une case sélectionnés au clavier : laisser leur action normale
+      if (e.key === ' ' && (tag === 'BUTTON' || tag === 'INPUT')) return;
 
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
@@ -2793,6 +2895,11 @@
         e.preventDefault();
         goPrev();
       }
+    });
+
+    // Après un clic à la souris, rendre le focus à la page pour que les raccourcis restent actifs
+    document.addEventListener('click', (e) => {
+      if (e.detail > 0) e.target.closest('button, input[type="checkbox"]')?.blur();
     });
 
     // Initialisation au chargement

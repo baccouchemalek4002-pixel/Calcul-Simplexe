@@ -1128,6 +1128,7 @@
     .hl-col-rose { background: #fef2f2 !important; }
     .hl-row-amber td { background: #fffbeb !important; }
     .hl-row-green td { background: #f0fdf4 !important; }
+    .hl-row-rose td { background: #fef2f2 !important; }
 
     .simplex-table td.cell-hl-blue { background: #dbeafe !important; color: var(--blue-text); box-shadow: inset 0 0 0 2px var(--blue); }
     .simplex-table td.cell-hl-orange { background: #ffedd5 !important; color: var(--orange-text); box-shadow: inset 0 0 0 2px var(--orange); }
@@ -1154,6 +1155,37 @@
     /* =====================================================================
        RÉCAPITULATIF & SOLUTION OPTIMALE
        ===================================================================== */
+    .op-select {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .op-select:focus {
+      outline: 2px solid var(--blue);
+      border-color: var(--blue);
+    }
+
+    .simplex-table thead th.col-art {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+    }
+
+    .summary-card.is-bad {
+      border-color: var(--rose-border);
+      background: #fffafa;
+    }
+
+    .z-star-box.bad {
+      background: var(--rose);
+    }
+
     .summary-card.is-optimal {
       border-color: var(--green-border);
       background: #f7fef9;
@@ -1341,6 +1373,21 @@
             <span class="preset-formula">Max Z = 5x₁ + 4x₂</span>
             <span class="preset-meta">Inclut un coefficient négatif (−x₁ + x₂ ≤ 1)</span>
           </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(3)">
+            <span class="preset-title">Exemple 4 — contrainte ≥ (2 phases)</span>
+            <span class="preset-formula">Max Z = 3x₁ + 2x₂</span>
+            <span class="preset-meta">Optimum : x₁ = 3, x₂ = 1, Z* = 11</span>
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(4)">
+            <span class="preset-title">Exemple 5 — égalité + second membre négatif</span>
+            <span class="preset-formula">Max Z = 4x₁ + 3x₂ + 2x₃</span>
+            <span class="preset-meta">Optimum : x = (7, 3, 0), Z* = 37</span>
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(5)">
+            <span class="preset-title">Exemple 6 — problème infaisable</span>
+            <span class="preset-formula">Max Z = x₁ + x₂</span>
+            <span class="preset-meta">x₁ + x₂ ≤ 2 et x₁ + x₂ ≥ 5 : la phase 1 le détecte</span>
+          </button>
         </div>
       </div>
 
@@ -1349,7 +1396,7 @@
         <div class="card-header">
           <div>
             <h2 class="section-title">Définir le programme linéaire</h2>
-            <p class="section-sub">Maximisation sous contraintes ≤ avec bᵢ ≥ 0 et xⱼ ≥ 0 (entiers, décimaux ou fractions acceptés).</p>
+            <p class="section-sub">Maximisation sous contraintes ≤, ≥ ou = (bᵢ de signe quelconque) avec xⱼ ≥ 0 — entiers, décimaux ou fractions acceptés. Les ≥ et = déclenchent la méthode des deux phases.</p>
           </div>
           <div class="dim-selectors">
             <label>
@@ -1383,7 +1430,7 @@
 
         <!-- Contraintes (casse exacte préservée) -->
         <div class="form-block">
-          <label class="form-label">Contraintes linéaires (aᵢ₁x₁ + ... ≤ bᵢ avec bᵢ ≥ 0)</label>
+          <label class="form-label">Contraintes linéaires (aᵢ₁x₁ + … {≤ , ≥ , =} bᵢ)</label>
           <div class="input-scroll">
             <div id="constraintsContainer" class="constraints-list"></div>
           </div>
@@ -1619,40 +1666,49 @@
 
     const PRESETS = [
       {
-        n: 2,
-        m: 3,
+        n: 2, m: 3,
         c: ['40', '30'],
-        A: [
-          ['2', '1'],
-          ['1', '1'],
-          ['1', '0'],
-        ],
+        A: [['2', '1'], ['1', '1'], ['1', '0']],
         b: ['100', '80', '40'],
       },
       {
-        n: 3,
-        m: 3,
+        n: 3, m: 3,
         c: ['3', '5', '4'],
-        A: [
-          ['2', '3', '0'],
-          ['0', '2', '5'],
-          ['3', '2', '4'],
-        ],
+        A: [['2', '3', '0'], ['0', '2', '5'], ['3', '2', '4']],
         b: ['8', '10', '15'],
       },
       {
-        n: 2,
-        m: 4,
+        n: 2, m: 4,
         c: ['5', '4'],
-        A: [
-          ['6', '4'],
-          ['1', '2'],
-          ['-1', '1'],
-          ['0', '1'],
-        ],
+        A: [['6', '4'], ['1', '2'], ['-1', '1'], ['0', '1']],
         b: ['24', '6', '1', '2'],
       },
+      {
+        // Une contrainte ≥  → méthode des deux phases
+        n: 2, m: 3,
+        c: ['3', '2'],
+        A: [['1', '1'], ['1', '3'], ['1', '0']],
+        ops: ['le', 'ge', 'le'],
+        b: ['4', '6', '3'],
+      },
+      {
+        // Une égalité + un second membre négatif (ramené à ≥ par −1)
+        n: 3, m: 3,
+        c: ['4', '3', '2'],
+        A: [['1', '1', '1'], ['-1', '1', '0'], ['2', '0', '1']],
+        ops: ['eq', 'le', 'le'],
+        b: ['10', '-2', '14'],
+      },
+      {
+        // Contraintes incompatibles → phase 1 se termine avec W* ≠ 0
+        n: 2, m: 2,
+        c: ['1', '1'],
+        A: [['1', '1'], ['1', '1']],
+        ops: ['le', 'ge'],
+        b: ['2', '5'],
+      },
     ];
+
 
     // =========================================================================
     // 3. UTILITAIRES & FORMULAIRE DE SAISIE
@@ -1688,6 +1744,7 @@
             <li><strong>Variable entrante</strong> : plus grand coefficient strictement positif (<span class="mono">&gt; 0</span>) sur la ligne Z.</li>
             <li><strong>Critère d'arrêt</strong> : solution optimale lorsque tous les coefficients de la ligne Z sont <span class="mono">≤ 0</span>.</li>
             <li>La cellule <span class="mono">b</span> de la ligne Z donne <span class="mono">−Z</span> (avec un badge vert <span class="mono">Z = ...</span> affiché juste en dessous).</li>
+            <li>Contraintes <span class="mono">≥</span> ou <span class="mono">=</span> (ou second membre négatif) : <strong>méthode des deux phases</strong>, avec une ligne auxiliaire <span class="mono">W = −Σ artificielles</span>, lue avec la <strong>même convention de signe</strong> que la ligne Z.</li>
           </ul>
         `;
       } else {
@@ -1698,6 +1755,7 @@
             <li><strong>Variable entrante</strong> : coefficient strictement négatif le plus petit (<span class="mono">&lt; 0</span>) sur la ligne Z.</li>
             <li><strong>Critère d'arrêt</strong> : solution optimale lorsque tous les coefficients de la ligne Z sont <span class="mono">≥ 0</span>.</li>
             <li>La cellule <span class="mono">b</span> de la ligne Z donne directement la valeur actuelle de <span class="mono">Z</span>.</li>
+            <li>Contraintes <span class="mono">≥</span> ou <span class="mono">=</span> (ou second membre négatif) : <strong>méthode des deux phases</strong>, avec une ligne auxiliaire <span class="mono">W = −Σ artificielles</span>, lue avec la <strong>même convention de signe</strong> que la ligne Z.</li>
           </ul>
         `;
       }
@@ -1710,7 +1768,7 @@
       // Mémoriser la saisie en cours avant de reconstruire la grille
       const typed = {};
       if (!values) {
-        document.querySelectorAll('.coeff-input').forEach(el => { typed[el.id] = el.value; });
+        document.querySelectorAll('.coeff-input, .op-select').forEach(el => { typed[el.id] = el.value; });
       }
 
       let objHtml = `<span class="mono" style="font-weight:800; color:var(--blue); margin-right:4px;">Max Z =</span>`;
@@ -1732,8 +1790,13 @@
           rowHtml += `<input type="text" id="a_${i}_${j}" value="${val}" class="coeff-input" aria-label="Coefficient a${i + 1},${j + 1}" />`;
           rowHtml += `<span class="var-label">x${subIndex(j + 1)}</span>`;
         }
+        const opVal = (values && values.ops && values.ops[i]) || 'le';
         const bVal = values ? values.b[i] : '100';
-        rowHtml += `<span class="op-label" style="margin:0 4px;">≤</span>`;
+        rowHtml += `<select id="op_${i}" class="op-select" aria-label="Sens de la contrainte C${i + 1}">`;
+        for (const [key, symbol] of Object.entries(OP_SYMBOL)) {
+          rowHtml += `<option value="${key}"${key === opVal ? ' selected' : ''}>${symbol}</option>`;
+        }
+        rowHtml += `</select>`;
         rowHtml += `<input type="text" id="b_${i}" value="${bVal}" class="coeff-input rhs-input" aria-label="Second membre b${i + 1}" />`;
         rowHtml += `</div>`;
         consHtml += rowHtml;
@@ -1772,25 +1835,41 @@
       }
       const A = [];
       const b = [];
+      const ops = [];
       for (let i = 0; i < m; i++) {
         const row = [];
         for (let j = 0; j < n; j++) {
           row.push(readField(`a_${i}_${j}`, `Contrainte C${i + 1}, coefficient de x${subIndex(j + 1)}`));
         }
-        const bi = readField(`b_${i}`, `Second membre b${subIndex(i + 1)}`);
-        if (bi.isNeg()) {
-          document.getElementById(`b_${i}`).classList.add('is-invalid');
-          throw new Error(`Le second membre b${subIndex(i + 1)} doit être ≥ 0 (valeur saisie : ${bi.toFractionString()}).`);
-        }
         A.push(row);
-        b.push(bi);
+        b.push(readField(`b_${i}`, `Second membre b${subIndex(i + 1)}`));
+        ops.push(document.getElementById(`op_${i}`).value);
       }
-      return { n, m, c, A, b };
+      return { n, m, c, A, b, ops };
     }
 
+
     // =========================================================================
-    // 4. MOTEUR DU SIMPLEXE (Francophone +c / cj-zj  ET  Anglo-saxonne Z - c·x = 0)
+    // 4. MOTEUR DU SIMPLEXE — tableau + MÉTHODE DES DEUX PHASES
+    //    (Francophone +c / cj-zj  ET  Anglo-saxonne Z - c·x = 0)
+    //
+    //  Contraintes admises : ≤, ≥, = avec un second membre de signe quelconque.
+    //  - b < 0  : on multiplie la contrainte par −1 (le sens s'inverse).
+    //  - ≤      : + variable d'écart eᵢ            (base de départ : eᵢ)
+    //  - ≥      : − variable de surplus eᵢ + artificielle aᵢ (base : aᵢ)
+    //  - =      : + variable artificielle aᵢ        (base : aᵢ)
+    //  Phase 1 : maximiser W = −Σ aᵢ  (ligne W portée avec la ligne Z).
+    //  Phase 2 : on supprime les colonnes aᵢ et la ligne W, puis on optimise Z.
+    //
+    //  IMPORTANT : tout texte d'étape est calculé ICI, immédiatement, à partir de
+    //  constantes locales — jamais à partir des variables `table`/`basis`/`cols`,
+    //  qui continuent d'évoluer après la création de l'étape.
     // =========================================================================
+    const OP_SYMBOL = { le: '≤', ge: '≥', eq: '=' };
+    const FLIP_OP = { le: 'ge', ge: 'le', eq: 'eq' };
+    const isArtificial = (name) => name.charAt(0) === 'a';
+    const isObjLabel = (name) => name === 'Z' || name === 'W';
+
     function cloneMatrix(mat) {
       return mat.map(row => row.slice());
     }
@@ -1799,84 +1878,124 @@
       return Array.from({ length: rows }, () => Array.from({ length: cols }, () => null));
     }
 
-    function getColNames(n, m) {
-      const cols = [];
-      for (let j = 0; j < n; j++) cols.push(`x${subIndex(j + 1)}`);
-      for (let i = 0; i < m; i++) cols.push(`e${subIndex(i + 1)}`);
-      cols.push('b');
-      return cols;
-    }
-
     function getZValueFromCell(cellVal, conv) {
       if (cellVal === null) return null;
       return conv === 'fr' ? cellVal.neg() : cellVal;
     }
 
+    // 2·x₁ − 3·x₂ + 0·x₃
+    function linearExpr(coefs, names) {
+      const tail = coefs.map((v, j) => {
+        const neg = v.isNeg();
+        return ` ${neg ? '−' : '+'} ${(neg ? v.neg() : v).format()}·${names[j]}`;
+      }).join('');
+      if (tail.startsWith(' + ')) return tail.slice(3);
+      if (tail.startsWith(' − ')) return '−' + tail.slice(3);
+      return tail;
+    }
+
+    // Mise en forme : second membre ≥ 0 (multiplication par −1 si nécessaire)
+    function normalizeConstraints(prob) {
+      return prob.A.map((a, i) => {
+        const flipped = prob.b[i].isNeg();
+        return {
+          a: flipped ? a.map(v => v.neg()) : a.slice(),
+          b: flipped ? prob.b[i].neg() : prob.b[i],
+          op: flipped ? FLIP_OP[prob.ops[i]] : prob.ops[i],
+          flipped,
+        };
+      });
+    }
+
+    // Colonnes : x₁..xₙ, puis eᵢ (≤ et ≥), puis aᵢ (≥ et =), puis b
+    function buildLayout(n, rows) {
+      const cols = [];
+      for (let j = 0; j < n; j++) cols.push(`x${subIndex(j + 1)}`);
+      rows.forEach((r, i) => { if (r.op !== 'eq') cols.push(`e${subIndex(i + 1)}`); });
+      rows.forEach((r, i) => { if (r.op !== 'le') cols.push(`a${subIndex(i + 1)}`); });
+      cols.push('b');
+      return cols;
+    }
+
     function buildStandardFormHtml(prob, conv) {
-      const { n, m, c, A, b } = prob;
+      const { n, c } = prob;
+      const rows = normalizeConstraints(prob);
+      const twoPhase = rows.some(r => r.op !== 'le');
+      const xNames = Array.from({ length: n }, (_, j) => `x${subIndex(j + 1)}`);
       const lines = [];
+
       if (conv === 'fr') {
-        const terms = c.map((val, j) => `${j > 0 && !val.isNeg() ? '+ ' : ''}${val.format()}·x${subIndex(j + 1)}`).join(' ');
-        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention francophone) :</strong> ${terms} − Z = 0</div>`);
+        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention francophone) :</strong> ${linearExpr(c, xNames)} − Z = 0</div>`);
       } else {
-        const terms = c.map((val, j) => {
-          const nv = val.neg();
-          const sign = nv.isNeg() ? '− ' : '+ ';
-          const absStr = nv.isNeg() ? nv.neg().format() : nv.format();
-          return `${sign}${absStr}·x${subIndex(j + 1)}`;
-        }).join(' ');
-        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention anglo-saxonne) :</strong> Z ${terms} = 0</div>`);
+        const tail = linearExpr(c.map(v => v.neg()), xNames);
+        const shown = tail.startsWith('−') ? `− ${tail.slice(1)}` : `+ ${tail}`;
+        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention anglo-saxonne) :</strong> Z ${shown} = 0</div>`);
       }
 
-      for (let i = 0; i < m; i++) {
-        const terms = A[i].map((val, j) => `${j > 0 && !val.isNeg() ? '+ ' : ''}${val.format()}·x${subIndex(j + 1)}`).join(' ');
-        lines.push(`<div>(C${i + 1}) &nbsp; ${terms} + <strong style="color:var(--green);">e${subIndex(i + 1)}</strong> = ${b[i].format()}</div>`);
-      }
-      const allVars = [];
-      for (let j = 0; j < n; j++) allVars.push(`x${subIndex(j + 1)}`);
-      for (let i = 0; i < m; i++) allVars.push(`e${subIndex(i + 1)}`);
+      const allVars = xNames.slice();
+      const aNames = [];
+      rows.forEach((r, i) => {
+        const e = `e${subIndex(i + 1)}`;
+        const a = `a${subIndex(i + 1)}`;
+        const original = `${linearExpr(prob.A[i], xNames)} ${OP_SYMBOL[prob.ops[i]]} ${prob.b[i].format()}`;
+        if (r.flipped) {
+          lines.push(`<div style="color:var(--amber-text);">(C${i + 1}) &nbsp; ${original} &nbsp;⟹&nbsp; <strong>second membre négatif</strong> : on multiplie par −1 (le sens de l'inégalité s'inverse)</div>`);
+        }
+        let tail = '';
+        if (r.op === 'le') { tail = ` + <strong style="color:var(--green);">${e}</strong>`; allVars.push(e); }
+        else if (r.op === 'ge') { tail = ` − <strong style="color:var(--green);">${e}</strong> + <strong style="color:var(--rose);">${a}</strong>`; allVars.push(e); aNames.push(a); }
+        else { tail = ` + <strong style="color:var(--rose);">${a}</strong>`; aNames.push(a); }
+        lines.push(`<div>(C${i + 1}) &nbsp; ${linearExpr(r.a, xNames)}${tail} = ${r.b.format()}</div>`);
+      });
+      allVars.push(...aNames);
       lines.push(`<div style="color:var(--text-light); font-size:12px;">${allVars.join(', ')} ≥ 0</div>`);
+      if (twoPhase) {
+        lines.push(`<div style="color:var(--text-light); font-size:12px;"><span style="color:var(--green);">eᵢ</span> : variable d'écart (≤) ou de surplus (≥) &nbsp;•&nbsp; <span style="color:var(--rose);">aᵢ</span> : variable artificielle (≥ et =), uniquement un « échafaudage » pour démarrer.</div>`);
+        lines.push(`<div><strong style="color:var(--rose);">Phase 1 :</strong> maximiser W = −(${aNames.join(' + ')}) &nbsp;→&nbsp; <strong style="color:var(--blue);">Phase 2 :</strong> maximiser Z.</div>`);
+      }
       return lines.join('');
     }
 
-    function extractSolution(table, basis, n, m, conv) {
-      const colNames = getColNames(n, m);
-      const totalVars = n + m;
+    function extractSolution(table, basis, cols, conv) {
+      const rhs = cols.length - 1;
       const values = {};
-      for (let j = 0; j < totalVars; j++) values[colNames[j]] = ZERO;
-      for (let i = 0; i < m; i++) {
-        values[basis[i]] = table[i][totalVars];
-      }
-      const zVal = getZValueFromCell(table[m][totalVars], conv);
-      const inBasis = new Set(basis.slice(0, m));
-      return { values, zVal, inBasis };
+      for (let j = 0; j < rhs; j++) values[cols[j]] = ZERO;
+      const inBasis = new Set();
+      table.forEach((row, i) => {
+        if (!isObjLabel(basis[i])) {
+          values[basis[i]] = row[rhs];
+          inBasis.add(basis[i]);
+        }
+      });
+      const last = table.length - 1;
+      return { values, zVal: getZValueFromCell(table[last][rhs], conv), objName: basis[last], inBasis };
     }
 
-    // Cherche une AUTRE solution de même valeur Z* à partir du tableau optimal.
+    // Cherche une AUTRE solution de même valeur Z* à partir du tableau optimal (phase 2).
     // On fait entrer les variables hors base de coefficient nul sur la ligne Z ;
     // les pivots dégénérés (ratio 0) sont tous explorés.
-    function findAlternativeOptimum(table, basis, n, m) {
-      const colNames = getColNames(n, m);
-      const rhs = n + m;
-      const keyOf = bs => bs.slice(0, m).sort().join('|');
+    function findAlternativeOptimum(table, basis, cols) {
+      const rhs = cols.length - 1;
+      const mC = table.length - 1;
+      const keyOf = bs => bs.slice(0, mC).sort().join('|');
       const seen = new Set([keyOf(basis)]);
       const queue = [{ t: table, bs: basis, depth: 0 }];
       while (queue.length) {
         const { t, bs, depth } = queue.shift();
-        for (let j = 0; j < n + m; j++) {
-          if (bs.includes(colNames[j]) || !t[m][j].isZero()) continue;
+        for (let j = 0; j < rhs; j++) {
+          if (bs.includes(cols[j]) || !t[mC][j].isZero()) continue;
           let min = null;
-          let rows = [];
-          for (let i = 0; i < m; i++) {
+          let rowsMin = [];
+          for (let i = 0; i < mC; i++) {
             if (!t[i][j].isPos()) continue;
             const r = t[i][rhs].div(t[i][j]);
-            if (min === null || r.cmp(min) < 0) { min = r; rows = [i]; }
-            else if (r.cmp(min) === 0) rows.push(i);
+            if (min === null || r.cmp(min) < 0) { min = r; rowsMin = [i]; }
+            else if (r.cmp(min) === 0) rowsMin.push(i);
           }
-          if (min === null || min.isPos()) return { variable: colNames[j], depth };
-          for (const p of rows) {
+          if (min === null || min.isPos()) return { variable: cols[j], depth };
+          for (const p of rowsMin) {
             const nextBasis = [...bs];
-            nextBasis[p] = colNames[j];
+            nextBasis[p] = cols[j];
             const key = keyOf(nextBasis);
             if (seen.has(key)) continue;
             seen.add(key);
@@ -1889,58 +2008,87 @@
       return null;
     }
 
-    function uniquenessMessage(table, basis, n, m) {
-      const colNames = getColNames(n, m);
-      const alt = findAlternativeOptimum(table, basis, n, m);
+    function uniquenessMessage(table, basis, cols) {
+      const rhs = cols.length - 1;
+      const mC = table.length - 1;
+      const alt = findAlternativeOptimum(table, basis, cols);
       if (alt) {
         const how = alt.depth > 0 ? ' (après un ou plusieurs pivots dégénérés)' : '';
         return { multiple: true, text: `<strong>Optima multiples :</strong> en faisant entrer en base <strong>${alt.variable}</strong>, dont le coefficient sur la ligne Z est nul${how}, on obtient une autre solution avec le même Z*. Il existe donc une <strong>infinité de solutions optimales</strong> ; celle affichée n'en est qu'une.` };
       }
-      const hasZero = colNames.slice(0, n + m).some((name, j) => !basis.includes(name) && table[m][j].isZero());
+      const hasZero = cols.slice(0, rhs).some((name, j) => !basis.slice(0, mC).includes(name) && table[mC][j].isZero());
       return { multiple: false, text: hasZero
         ? `Une variable hors base a un coefficient nul sur la ligne Z, mais la dégénérescence empêche tout déplacement : la solution optimale est <strong>unique</strong>.`
         : `Aucune variable hors base n'a un coefficient nul sur la ligne Z : la solution optimale est <strong>unique</strong>.` };
     }
 
     function buildSimplexTimeline(prob, conv) {
-      const { n, m, c, A, b } = prob;
-      const colNames = getColNames(n, m);
-      const numCols = n + m + 1;
-      const numRows = m + 1;
-      const steps = [];
+      const { n, c } = prob;
       const isFr = conv === 'fr';
+      const rows = normalizeConstraints(prob);
+      const twoPhase = rows.some(r => r.op !== 'le');
+      const nameE = i => `e${subIndex(i + 1)}`;
+      const nameA = i => `a${subIndex(i + 1)}`;
+      const steps = [];
 
-      // Construction du tableau initial (Itération 0)
+      // État mutable du calcul (jamais lu depuis un texte d'étape)
+      let cols = buildLayout(n, rows);
+      let phase = twoPhase ? 1 : 2;
+      let iter = 0;
+      let useBland = false;
+      const colIdx = name => cols.indexOf(name);
+      const tag = () => (twoPhase ? `Phase ${phase} • ` : '');
+      const push = (step) => steps.push({ cols: cols.slice(), oldCols: cols.slice(), ...step });
+
+      // ---- Tableau initial ------------------------------------------------
       let basis = [];
       let table = [];
-      for (let i = 0; i < m; i++) {
-        basis.push(`e${subIndex(i + 1)}`);
-        const row = [];
-        for (let j = 0; j < n; j++) row.push(A[i][j]);
-        for (let k = 0; k < m; k++) row.push(i === k ? ONE : ZERO);
-        row.push(b[i]);
+      rows.forEach((r, i) => {
+        const row = Array(cols.length).fill(ZERO);
+        r.a.forEach((v, j) => { row[j] = v; });
+        if (r.op !== 'eq') row[colIdx(nameE(i))] = r.op === 'le' ? ONE : ONE.neg();
+        if (r.op !== 'le') row[colIdx(nameA(i))] = ONE;
+        row[cols.length - 1] = r.b;
         table.push(row);
-      }
-
-      // Ligne Z selon la convention
-      const zRow = [];
-      for (let j = 0; j < n; j++) zRow.push(isFr ? c[j] : c[j].neg());
-      for (let k = 0; k < m; k++) zRow.push(ZERO);
-      zRow.push(ZERO);
+        basis.push(r.op === 'le' ? nameE(i) : nameA(i));
+      });
+      const zRow = Array(cols.length).fill(ZERO);
+      for (let j = 0; j < n; j++) zRow[j] = isFr ? c[j] : c[j].neg();
       table.push(zRow);
       basis.push('Z');
 
-      // ÉTAPE 0 : Initialisation
-      steps.push({
+      const nCons = () => table.length - (phase === 1 ? 2 : 1);
+      const basisKey = () => basis.slice(0, nCons()).sort().join('|');
+      let visited = new Set();
+
+      // ---- ÉTAPE 0 : forme standard ----------------------------------------
+      const nLe = rows.filter(r => r.op === 'le').length;
+      const nGe = rows.filter(r => r.op === 'ge').length;
+      const nEq = rows.filter(r => r.op === 'eq').length;
+      const anyFlip = rows.some(r => r.flipped);
+      const slackNames = rows.map((r, i) => (r.op !== 'eq' ? nameE(i) : null)).filter(Boolean);
+
+      push({
         iteration: 0,
-        phaseLabel: 'Initialisation',
+        phaseLabel: twoPhase ? 'Initialisation • deux phases' : 'Initialisation',
         shortLocation: 'Itération 0 • Tableau initial',
         lineGroupId: 'iter0_init',
         iterGroupId: 'iter0',
         title: 'Forme standard et Tableau Initial (Itération 0)',
-        description: () => isFr
-          ? `On introduit les <strong>${m} variables d'écart</strong> (${Array.from({ length: m }, (_, i) => `e${subIndex(i + 1)}`).join(', ')}). En <strong>convention francophone</strong>, la ligne <strong>Z</strong> contient directement les coefficients <strong>+cⱼ</strong> (${c.map(v => v.format()).join(', ')}) et s'annule à droite (Z = 0).`
-          : `On introduit les <strong>${m} variables d'écart</strong> (${Array.from({ length: m }, (_, i) => `e${subIndex(i + 1)}`).join(', ')}). En <strong>convention anglo-saxonne</strong> (Z − c·x = 0), la ligne <strong>Z</strong> contient les opposés <strong>−cⱼ</strong> (${c.map(v => v.neg().format()).join(', ')}) et sa colonne <strong>b</strong> donne directement Z.`,
+        description: () => {
+          const kinds = [];
+          if (nLe) kinds.push(`une <strong>variable d'écart</strong> <span class="mono">+eᵢ</span> pour chaque contrainte ≤`);
+          if (nGe) kinds.push(`une <strong>variable de surplus</strong> <span class="mono">−eᵢ</span> pour chaque contrainte ≥`);
+          if (nGe + nEq) kinds.push(`une <strong>variable artificielle</strong> <span class="mono">+aᵢ</span> pour chaque contrainte ≥ ou =`);
+          const flips = anyFlip ? ' Les contraintes à second membre négatif ont d\'abord été multipliées par −1 (le sens de l\'inégalité s\'inverse).' : '';
+          const objSentence = isFr
+            ? `En <strong>convention francophone</strong>, la ligne <strong>Z</strong> contient directement les coefficients <strong>+cⱼ</strong> (${c.map(v => v.format()).join(', ')}) et s'annule à droite (Z = 0).`
+            : `En <strong>convention anglo-saxonne</strong> (Z − c·x = 0), la ligne <strong>Z</strong> contient les opposés <strong>−cⱼ</strong> (${c.map(v => v.neg().format()).join(', ')}) et sa colonne <strong>b</strong> donne directement Z.`;
+          return `On transforme les contraintes en égalités en ajoutant ${kinds.join(', ')}.${flips} ${objSentence}`;
+        },
+        pedagogicalNote: twoPhase
+          ? `<strong>Pourquoi deux phases ?</strong> Une contrainte ≥ ou = n'offre pas de variable d'écart de coefficient +1 pour démarrer (le surplus vaut −1, une égalité n'a pas d'écart). On ajoute donc des variables <strong>artificielles</strong> aᵢ pour obtenir une base de départ. Elles ne font pas partie du vrai problème. <strong>Phase 1</strong> : on essaie de les annuler toutes ; si on y arrive, le problème est réalisable. <strong>Phase 2</strong> : on optimise Z à partir de la base trouvée.`
+          : null,
         showStandardForm: true,
         showOldTable: false,
         showRatio: false,
@@ -1950,277 +2098,142 @@
         highlights: {},
       });
 
-      // Pas de plafond arbitraire : la règle de Bland garantit l'arrêt en cas de cyclage.
-      const basisKey = bs => bs.slice(0, m).sort().join('|');
-      const visitedBases = new Set([basisKey(basis)]);
-      let useBland = false;
-      for (let iter = 1; ; iter++) {
-        if (iter > 1000) throw new Error('Nombre maximal d\'itérations dépassé.');
-        const iterGroupId = `iter${iter}`;
+      // ---- Phase 1 : ligne auxiliaire W ----------------------------------
+      if (twoPhase) {
+        const artRows = rows.map((r, i) => (r.op !== 'le' ? i : -1)).filter(i => i >= 0);
+        const aList = artRows.map(nameA).join(' + ');
+        const wRaw = Array(cols.length).fill(ZERO);
+        artRows.forEach(i => { wRaw[colIdx(nameA(i))] = isFr ? ONE.neg() : ONE; });
+        table.push(wRaw);
+        basis.push('W');
+        const wIdx = table.length - 1;
 
-        // =====================================================================
-        // PHASE A : Choix de la variable entrante
-        // =====================================================================
-        let pivotCol = -1;
-        let bestCoeff = ZERO;
-        for (let j = 0; j < n + m; j++) {
-          const val = table[m][j];
-          const improves = isFr ? val.isPos() : val.isNeg();
-          const better = pivotCol === -1 || (!useBland && (isFr ? val.cmp(bestCoeff) > 0 : val.cmp(bestCoeff) < 0));
-          if (improves && better) {
-            bestCoeff = val;
-            pivotCol = j;
-          }
-        }
-
-        if (pivotCol === -1) {
-          const sol = extractSolution(table, basis, n, m, conv);
-          sol.uniqueness = uniquenessMessage(table, basis, n, m);
-          steps.push({
-            iteration: iter,
-            phaseLabel: 'Solution Optimale',
-            shortLocation: `Itération ${iter - 1} • Optimum atteint`,
-            lineGroupId: `iter${iter}_opt`,
-            iterGroupId,
-            title: "Critère d'arrêt vérifié — Solution Optimale atteinte !",
-            pedagogicalNote: sol.uniqueness.text,
-            description: () => isFr
-              ? `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≤ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`
-              : `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≥ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`,
-            showOldTable: false,
-            showRatio: false,
-            mainTable: cloneMatrix(table),
-            mainBasis: [...basis],
-            mainTableTitle: `Tableau Final Optimal (Itération ${iter - 1})`,
-            highlights: {
-              mainRowHighlight: { row: m, color: 'green' },
-            },
-            isOptimal: true,
-            solution: sol,
-          });
-          break;
-        }
-
-        const enteringVar = colNames[pivotCol];
-        const enterTies = colNames.slice(0, n + m).filter((_, j) => table[m][j].cmp(bestCoeff) === 0);
-        steps.push({
-          iteration: iter,
-          phaseLabel: 'Phase A • Variable entrante',
-          shortLocation: `Itération ${iter} • Phase A : Colonne pivot ${enteringVar}`,
-          lineGroupId: `iter${iter}_phaseA`,
-          iterGroupId,
-          title: `Choix de la variable entrante : ${enteringVar}`,
-          pedagogicalNote: useBland
-            ? `<strong>Règle de Bland (anti-cyclage) :</strong> on ne prend plus le meilleur coefficient, mais la première colonne améliorante (plus petit indice).`
-            : (enterTies.length > 1 ? `Égalité entre ${enterTies.join(', ')} : on peut choisir l'une ou l'autre. Par convention, on prend ici la première.` : null),
-          description: () => useBland
-            ? `Sur la ligne <strong>Z</strong>, la première colonne de coefficient strictement ${isFr ? 'positif' : 'négatif'} est <strong>${enteringVar}</strong> (<strong class="mono">${bestCoeff.format()}</strong>). La variable <strong>${enteringVar}</strong> entre donc en base.`
-            : isFr
-            ? `Sur la ligne <strong>Z</strong>, le plus grand coefficient strictement positif est <strong class="mono" style="color:var(--blue);">${bestCoeff.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`
-            : `Sur la ligne <strong>Z</strong>, le coefficient strictement négatif le plus petit est <strong class="mono" style="color:var(--blue);">${bestCoeff.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`,
+        push({
+          iteration: 0,
+          phaseLabel: 'Phase 1 • Objectif auxiliaire',
+          shortLocation: 'Itération 0 • Phase 1 : ligne W brute',
+          lineGroupId: 'iter0_W',
+          iterGroupId: 'iter0',
+          title: `Phase 1 — Ligne auxiliaire W = −(${aList})`,
+          description: () => `<strong>Phase 1.</strong> On introduit l'objectif auxiliaire <strong>W = −(${aList})</strong> et on le <strong>maximise</strong> (c'est équivalent à minimiser la somme des artificielles). Son maximum possible est <strong>0</strong>, atteint seulement si toutes les artificielles valent 0. En convention ${isFr ? 'francophone' : 'anglo-saxonne'}, la ligne W brute contient <strong>${isFr ? '−1' : '+1'}</strong> sous chaque artificielle.`,
+          pedagogicalNote: `Un tableau du simplexe exige que les colonnes des variables <strong>en base</strong> soient des colonnes unité. Or ${aList} sont en base et leur coefficient dans la ligne W n'est pas nul : il faut d'abord <strong>mettre W sous forme canonique</strong> (étape suivante).`,
           showOldTable: false,
           showRatio: false,
           mainTable: cloneMatrix(table),
           mainBasis: [...basis],
-          mainTableTitle: `Tableau (Itération ${iter - 1}) — Colonne pivot : ${enteringVar}`,
-          highlights: {
-            mainColHighlight: { col: pivotCol, color: 'blue' },
-            mainCells: [{ row: m, col: pivotCol, color: 'blue', badge: '★', ref: 'enter' }],
-          },
+          mainTableTitle: 'Tableau initial + ligne W brute',
+          highlights: { mainRowHighlight: { row: wIdx, color: 'amber' } },
         });
 
-        // =====================================================================
-        // PHASE B : Calcul des ratios ligne par ligne & Identification du pivot
-        // =====================================================================
-        const ratios = Array(m).fill(null);
-        let pivotRow = -1;
-        let minRatio = null;
+        const before = cloneMatrix(table);
+        const beforeBasis = [...basis];
+        const priced = table[wIdx].slice();
+        const opTerms = [];
+        artRows.forEach(i => {
+          const f = priced[colIdx(nameA(i))];
+          for (let j = 0; j < cols.length; j++) priced[j] = priced[j].sub(f.mul(table[i][j]));
+          opTerms.push(`− ${fmtParen(f)} × L(${nameA(i)})`);
+        });
+        table[wIdx] = priced;
+        const wInit = getZValueFromCell(priced[cols.length - 1], conv);
+        const artRowNames = artRows.map(nameA).join(', ');
 
-        for (let i = 0; i < m; i++) {
-          const bi = table[i][numCols - 1];
-          const aip = table[i][pivotCol];
-          const isValid = aip.isPos();
-          let ratioVal = null;
-
-          if (isValid) {
-            ratioVal = bi.div(aip);
-            ratios[i] = { valid: true, val: ratioVal };
-            const blandTie = useBland && minRatio !== null && ratioVal.cmp(minRatio) === 0
-              && colNames.indexOf(basis[i]) < colNames.indexOf(basis[pivotRow]);
-            if (minRatio === null || ratioVal.cmp(minRatio) < 0 || blandTie) {
-              minRatio = ratioVal;
-              pivotRow = i;
-            }
-          } else {
-            ratios[i] = { valid: false, val: null };
-          }
-
-          const ratiosSnapshot = ratios.map(r => (r ? { ...r } : null));
-          steps.push({
-            iteration: iter,
-            phaseLabel: 'Phase B • Calcul des ratios',
-            shortLocation: `Itération ${iter} • Phase B : Ratio ligne ${basis[i]}`,
-            lineGroupId: `iter${iter}_phaseB`,
-            iterGroupId,
-            title: `Calcul du ratio — Ligne ${basis[i]}`,
-            description: () => isValid
-              ? `Sur la ligne <strong>${basis[i]}</strong>, le coefficient en colonne pivot <strong>${enteringVar}</strong> vaut <strong class="mono">${aip.format()} &gt; 0</strong>. On calcule le ratio <span class="mono">b / a</span>.`
-              : `Sur la ligne <strong>${basis[i]}</strong>, le coefficient en colonne pivot vaut <strong class="mono" style="color:var(--rose);">${aip.format()} ≤ 0</strong> : cette ligne est <strong>ignorée (≤ 0)</strong>.`,
-            formulaCards: () => isValid ? {
-              cards: [
-                { ref: 'c1', badge: '①', tone: 'blue', value: bi.format(), label: 'Membre droit (b)', origin: `Tableau (${iter - 1}) • Ligne ${basis[i]}, Col. b` },
-                { op: '÷' },
-                { ref: 'c2', badge: '②', tone: 'orange', value: aip.format(), label: 'Coeff. colonne pivot', origin: `Tableau (${iter - 1}) • Ligne ${basis[i]}, Col. ${enteringVar}` },
-                { op: '=' },
-                { ref: 'res', badge: '=', tone: 'green', value: ratioVal.format(), label: 'Ratio', origin: `Colonne Ratio • Ligne ${basis[i]}` },
-              ],
-            } : null,
-            showOldTable: false,
-            showRatio: true,
-            ratios: ratiosSnapshot,
-            mainTable: cloneMatrix(table),
-            mainBasis: [...basis],
-            mainTableTitle: `Tableau (Itération ${iter - 1}) — Calcul des ratios`,
-            highlights: {
-              mainColHighlight: { col: pivotCol, color: 'blue' },
-              mainCells: [
-                { row: i, col: numCols - 1, color: 'blue', badge: '①', ref: 'c1' },
-                { row: i, col: pivotCol, color: isValid ? 'orange' : 'rose', badge: isValid ? '②' : '✕', ref: 'c2' },
-              ],
-              ratioHighlightRow: i,
-              ratioRef: isValid ? 'res' : null,
-            },
-          });
-        }
-
-        if (pivotRow === -1) {
-          steps.push({
-            iteration: iter,
-            phaseLabel: 'Problème non borné',
-            shortLocation: `Itération ${iter} • Solution non bornée`,
-            lineGroupId: `iter${iter}_unbounded`,
-            iterGroupId,
-            title: 'Problème non borné détecté !',
-            description: () => `Dans les lignes de contraintes, tous les coefficients de la colonne pivot <strong>${enteringVar}</strong> sont ≤ 0 : aucune contrainte ne limite l'augmentation de <strong>${enteringVar}</strong>. Z peut donc croître indéfiniment : le programme n'admet <strong>pas de maximum fini</strong>.`,
-            showOldTable: false,
-            showRatio: true,
-            ratios: ratios.map(r => (r ? { ...r } : null)),
-            mainTable: cloneMatrix(table),
-            mainBasis: [...basis],
-            mainTableTitle: 'Tableau — Problème non borné',
-            highlights: {
-              mainColHighlight: { col: pivotCol, color: 'rose' },
-            },
-            isUnbounded: true,
-          });
-          break;
-        }
-
-        const leavingVar = basis[pivotRow];
-        const pivotVal = table[pivotRow][pivotCol];
-        const tiedRows = ratios
-          .map((r, i) => (r.valid && r.val.cmp(minRatio) === 0 ? basis[i] : null))
-          .filter(Boolean);
-        const ratioNotes = [];
-        if (tiedRows.length > 1) {
-          ratioNotes.push(`<strong>Égalité de ratios</strong> entre les lignes ${tiedRows.join(', ')} : ${useBland ? 'la règle de Bland fait sortir la variable de plus petit indice' : 'on retient ici la première ligne'}. Au tableau suivant, une variable de base vaudra 0 (solution dégénérée).`);
-        }
-        if (minRatio.isZero()) {
-          ratioNotes.push(`<strong>Pivot dégénéré</strong> (ratio nul) : la base change, mais la solution et Z restent identiques.`);
-        }
-        steps.push({
-          iteration: iter,
-          phaseLabel: 'Phase B • Pivot identifié',
-          shortLocation: () => `Itération ${iter} • Phase B : Pivot = ${pivotVal.format()}`,
-          lineGroupId: `iter${iter}_phaseB_sel`,
-          iterGroupId,
-          title: () => `Variable sortante : ${leavingVar} • Pivot = ${pivotVal.format()}`,
-          pedagogicalNote: ratioNotes.join('<br>') || null,
-          description: () => `Le plus petit ratio (positif ou nul) est <strong class="mono" style="color:var(--green);">${minRatio.format()}</strong> sur la ligne <strong>${leavingVar}</strong>. Donc <strong>${leavingVar}</strong> sort de la base et <strong>${enteringVar}</strong> la remplace. Le <strong>Pivot</strong> à l'intersection vaut <strong class="mono" style="color:var(--orange);">${pivotVal.format()}</strong>.`,
-          showOldTable: false,
-          showRatio: true,
-          ratios: ratios.map(r => (r ? { ...r } : null)),
+        push({
+          iteration: 0,
+          phaseLabel: 'Phase 1 • Forme canonique de W',
+          shortLocation: 'Itération 0 • Phase 1 : W mise sous forme canonique',
+          lineGroupId: 'iter0_Wcanon',
+          iterGroupId: 'iter0',
+          title: 'Phase 1 — Élimination des artificielles dans la ligne W',
+          rowOperation: () => `L_W(nouv) = L_W(brute) ${opTerms.join(' ')}`,
+          description: () => `Pour annuler dans W le coefficient de chaque artificielle en base, on soustrait à W ce coefficient multiplié par la ligne de cette artificielle (lignes ${artRowNames}). ${isFr ? 'Chaque coefficient de W devient la <strong>somme</strong> des coefficients des lignes à artificielle, et la case b vaut la somme des seconds membres, soit <strong>−W</strong>.' : 'Chaque coefficient de W devient l\'<strong>opposé de la somme</strong> des coefficients des lignes à artificielle, et la case b vaut directement <strong>W</strong> = −(somme des seconds membres).'} Valeur de départ : <strong class="mono" style="color:var(--blue);">W = ${wInit.format()}</strong>.`,
+          pedagogicalNote: `W = ${wInit.format()} mesure « à quel point on est loin d'une solution réalisable » : plus W se rapproche de 0, plus on s'approche d'un point qui respecte toutes les contraintes d'origine.`,
+          showOldTable: true,
+          oldTable: before,
+          oldBasis: beforeBasis,
+          oldTableTitle: 'Avant : ligne W brute',
+          showRatio: false,
           mainTable: cloneMatrix(table),
           mainBasis: [...basis],
-          mainTableTitle: `Tableau (Itération ${iter - 1}) — Pivot sélectionné`,
-          highlights: {
-            mainColHighlight: { col: pivotCol, color: 'blue' },
-            mainRowHighlight: { row: pivotRow, color: 'amber' },
-            mainCells: [{ row: pivotRow, col: pivotCol, color: 'orange', badge: 'P', ref: 'pivot' }],
-            ratioHighlightRow: pivotRow,
-          },
+          mainTableTitle: 'Après : tableau initial de la phase 1 (Itération 0)',
+          highlights: { mainRowHighlight: { row: wIdx, color: 'amber' } },
         });
+      }
+      visited = new Set([basisKey()]);
 
-        // =====================================================================
-        // PHASE C : Normalisation de la ligne pivot (colonne par colonne)
-        // =====================================================================
+      // =====================================================================
+      // PIVOTAGE COMPLET : normalisation de la ligne pivot, puis mise à jour
+      // de TOUTES les autres lignes (contraintes, puis Z, puis W).
+      // =====================================================================
+      function performPivot(k, pivotRow, pivotCol) {
+        const iterGroupId = `iter${k}`;
+        const T = tag();
+        const p1 = phase === 1;
+        const numRows = table.length;
+        const numCols = cols.length;
+        const colNames = cols.slice();
+        const enteringVar = colNames[pivotCol];
+        const leavingVar = basis[pivotRow];
+        const pivotVal = table[pivotRow][pivotCol];
         const oldTable = cloneMatrix(table);
         const oldBasis = [...basis];
         const newTable = createEmptyMatrix(numRows, numCols);
         const newBasis = [...basis];
         newBasis[pivotRow] = enteringVar;
 
+        // Normalisation de la ligne pivot (colonne par colonne)
         for (let j = 0; j < numCols; j++) {
           const oldVal = oldTable[pivotRow][j];
           const newVal = oldVal.div(pivotVal);
           newTable[pivotRow][j] = newVal;
           const colName = colNames[j];
-
-          steps.push({
-            iteration: iter,
-            phaseLabel: 'Phase C • Normalisation ligne pivot',
-            shortLocation: `Itération ${iter} • Phase C : Ligne ${enteringVar}, Col. ${colName}`,
-            lineGroupId: `iter${iter}_row_${pivotRow}`,
+          push({
+            iteration: k,
+            phaseLabel: `${T}Sous-étape C • Normalisation ligne pivot`,
+            shortLocation: `Itération ${k} • ${T}Sous-étape C : Ligne ${enteringVar}, Col. ${colName}`,
+            lineGroupId: `iter${k}_row_${pivotRow}`,
             iterGroupId,
             title: `Normalisation de la ligne pivot (${leavingVar} → ${enteringVar}) — Colonne ${colName}`,
             rowOperation: () => `L_pivot_norm(${enteringVar}) = L_anc(${leavingVar}) ÷ ${fmtParen(pivotVal)}`,
             description: () => `On divise l'ancienne valeur <strong>①</strong> par le Pivot <strong>② (${pivotVal.format()})</strong> pour obtenir la cellule de la ligne pivot normalisée dans le Nouveau tableau.`,
-            pedagogicalNote: `Cette ligne pivot normalisée (repérée par sa bordure gauche violette) servira de référence <strong>③</strong> pour calculer toutes les autres lignes en Phase D.`,
+            pedagogicalNote: `Cette ligne pivot normalisée (repérée par sa bordure gauche violette) servira de référence <strong>③</strong> pour calculer toutes les autres lignes à la sous-étape D.`,
             formulaCards: () => ({
               cards: [
-                { ref: 'c1', badge: '①', tone: 'blue', value: oldVal.format(), label: 'Ancienne valeur', origin: `Tableau précédent (${iter - 1}) • Ligne ${leavingVar}, Col. ${colName}` },
+                { ref: 'c1', badge: '①', tone: 'blue', value: oldVal.format(), label: 'Ancienne valeur', origin: `Tableau précédent (${k - 1}) • Ligne ${leavingVar}, Col. ${colName}` },
                 { op: '÷' },
-                { ref: 'c2', badge: '②', tone: 'orange', value: pivotVal.format(), label: 'Pivot', origin: `Tableau précédent (${iter - 1}) • Ligne ${leavingVar}, Col. ${enteringVar}` },
+                { ref: 'c2', badge: '②', tone: 'orange', value: pivotVal.format(), label: 'Pivot', origin: `Tableau précédent (${k - 1}) • Ligne ${leavingVar}, Col. ${enteringVar}` },
                 { op: '=' },
-                { ref: 'res', badge: '=', tone: 'green', value: newVal.format(), label: 'Nouvelle valeur', origin: `Nouveau tableau (${iter}) • Ligne ${enteringVar}, Col. ${colName}` },
+                { ref: 'res', badge: '=', tone: 'green', value: newVal.format(), label: 'Nouvelle valeur', origin: `Nouveau tableau (${k}) • Ligne ${enteringVar}, Col. ${colName}` },
               ],
               detail: `${oldVal.format()} ÷ ${fmtParen(pivotVal)} = <strong>${newVal.format()}</strong>`,
             }),
             showOldTable: true,
             oldTable: cloneMatrix(oldTable),
             oldBasis: [...oldBasis],
-            oldTableTitle: `Tableau précédent (Itération ${iter - 1})`,
+            oldTableTitle: `Tableau précédent (Itération ${k - 1})`,
             showRatio: false,
             mainTable: cloneMatrix(newTable),
             mainBasis: [...newBasis],
-            mainTableTitle: `Nouveau tableau en construction (Itération ${iter})`,
+            mainTableTitle: `Nouveau tableau en construction (Itération ${k})`,
             normalizedPivotRow: pivotRow,
             highlights: {
               oldCells: [
                 { row: pivotRow, col: j, color: 'blue', badge: '①', ref: 'c1' },
                 { row: pivotRow, col: pivotCol, color: 'orange', badge: '②', ref: 'c2' },
               ],
-              mainCells: [
-                { row: pivotRow, col: j, color: 'green', badge: '=', ref: 'res' },
-              ],
+              mainCells: [{ row: pivotRow, col: j, color: 'green', badge: '=', ref: 'res' }],
             },
           });
         }
 
-        // =====================================================================
-        // PHASE D : Mise à jour des autres lignes (contraintes puis ligne Z)
-        // =====================================================================
+        // Mise à jour des autres lignes
         const otherRows = [];
-        for (let i = 0; i < m; i++) {
-          if (i !== pivotRow) otherRows.push(i);
-        }
-        otherRows.push(m);
+        for (let i = 0; i < numRows; i++) if (i !== pivotRow) otherRows.push(i);
 
         for (const i of otherRows) {
           const rowName = newBasis[i];
           const factor = oldTable[i][pivotCol];
-          const lineGroupId = `iter${iter}_row_${i}`;
-
+          const lineGroupId = `iter${k}_row_${i}`;
           for (let j = 0; j < numCols; j++) {
             const oldVal = oldTable[i][j];
             const normPivotVal = newTable[pivotRow][j];
@@ -2228,11 +2241,10 @@
             const newVal = oldVal.sub(prod);
             newTable[i][j] = newVal;
             const colName = colNames[j];
-
-            steps.push({
-              iteration: iter,
-              phaseLabel: `Phase D • Ligne ${rowName}`,
-              shortLocation: `Itération ${iter} • Phase D : Ligne ${rowName}, Col. ${colName}`,
+            push({
+              iteration: k,
+              phaseLabel: `${T}Sous-étape D • Ligne ${rowName}`,
+              shortLocation: `Itération ${k} • ${T}Sous-étape D : Ligne ${rowName}, Col. ${colName}`,
               lineGroupId,
               iterGroupId,
               title: `Mise à jour de la ligne ${rowName} — Colonne ${colName}`,
@@ -2242,24 +2254,24 @@
                 : `Pour obtenir la nouvelle cellule <strong>[${rowName}, ${colName}]</strong>, on soustrait à l'ancienne valeur <strong>①</strong> le produit du facteur à annuler <strong>②</strong> par la ligne pivot normalisée <strong>③</strong> (même colonne <strong>${colName}</strong>).`,
               formulaCards: () => ({
                 cards: [
-                  { ref: 'c1', badge: '①', tone: 'blue', value: oldVal.format(), label: 'Ancienne valeur', origin: `Tableau précédent (${iter - 1}) • Ligne ${rowName}, Col. ${colName}` },
+                  { ref: 'c1', badge: '①', tone: 'blue', value: oldVal.format(), label: 'Ancienne valeur', origin: `Tableau précédent (${k - 1}) • Ligne ${rowName}, Col. ${colName}` },
                   { op: '−' },
-                  { ref: 'c2', badge: '②', tone: 'orange', value: factor.format(), label: 'Facteur à annuler', origin: `Tableau précédent (${iter - 1}) • Ligne ${rowName}, Col. ${enteringVar}` },
+                  { ref: 'c2', badge: '②', tone: 'orange', value: factor.format(), label: 'Facteur à annuler', origin: `Tableau précédent (${k - 1}) • Ligne ${rowName}, Col. ${enteringVar}` },
                   { op: '×' },
-                  { ref: 'c3', badge: '③', tone: 'violet', value: normPivotVal.format(), label: 'Ligne pivot norm.', origin: `Nouveau tableau (${iter}) • Ligne ${enteringVar}, Col. ${colName}` },
+                  { ref: 'c3', badge: '③', tone: 'violet', value: normPivotVal.format(), label: 'Ligne pivot norm.', origin: `Nouveau tableau (${k}) • Ligne ${enteringVar}, Col. ${colName}` },
                   { op: '=' },
-                  { ref: 'res', badge: '=', tone: 'green', value: newVal.format(), label: 'Nouvelle valeur', origin: `Nouveau tableau (${iter}) • Ligne ${rowName}, Col. ${colName}` },
+                  { ref: 'res', badge: '=', tone: 'green', value: newVal.format(), label: 'Nouvelle valeur', origin: `Nouveau tableau (${k}) • Ligne ${rowName}, Col. ${colName}` },
                 ],
                 detail: `Produit ② × ③ = ${fmtParen(factor)} × ${fmtParen(normPivotVal)} = <strong>${prod.format()}</strong> &nbsp;➜&nbsp; ① − (② × ③) = ${oldVal.format()} − ${fmtParen(prod)} = <strong style="color:var(--green);">${newVal.format()}</strong>`,
               }),
               showOldTable: true,
               oldTable: cloneMatrix(oldTable),
               oldBasis: [...oldBasis],
-              oldTableTitle: `Tableau précédent (Itération ${iter - 1})`,
+              oldTableTitle: `Tableau précédent (Itération ${k - 1})`,
               showRatio: false,
               mainTable: cloneMatrix(newTable),
               mainBasis: [...newBasis],
-              mainTableTitle: `Nouveau tableau en construction (Itération ${iter})`,
+              mainTableTitle: `Nouveau tableau en construction (Itération ${k})`,
               normalizedPivotRow: pivotRow,
               highlights: {
                 oldCells: [
@@ -2275,46 +2287,411 @@
           }
         }
 
-        // Mise à jour pour l'itération suivante
         table = cloneMatrix(newTable);
         basis = [...newBasis];
 
-        // =====================================================================
-        // PHASE E : Fin d'itération
-        // =====================================================================
-        const iterSol = extractSolution(table, basis, n, m, conv);
+        // Fin d'itération (+ détection du cyclage)
+        const iterSol = extractSolution(table, basis, cols, conv);
         let cycleNote = null;
-        if (!useBland && visitedBases.has(basisKey(basis))) {
+        if (!useBland && visited.has(basisKey())) {
           useBland = true;
           cycleNote = `<strong>Cyclage détecté :</strong> cette base a déjà été rencontrée. Avec la règle du meilleur coefficient, le simplexe tournerait en rond indéfiniment. À partir de maintenant, on applique la <strong>règle de Bland</strong>, qui garantit l'arrêt.`;
         }
-        visitedBases.add(basisKey(basis));
-        steps.push({
-          pedagogicalNote: cycleNote,
-          iteration: iter,
-          phaseLabel: `Phase E • Fin d'itération ${iter}`,
-          shortLocation: `Itération ${iter} • Tableau complet`,
-          lineGroupId: `iter${iter}_end`,
+        visited.add(basisKey());
+        const objName = iterSol.objName;
+        push({
+          iteration: k,
+          phaseLabel: `${T}Sous-étape E • Fin d'itération ${k}`,
+          shortLocation: `Itération ${k} • ${T}Tableau complet`,
+          lineGroupId: `iter${k}_end`,
           iterGroupId,
-          title: `Bilan de l'itération ${iter} — Tableau complet`,
-          description: () => `Toutes les lignes de l'itération <strong>${iter}</strong> sont calculées. La valeur actuelle de la fonction objectif est <strong class="mono" style="color:var(--blue);">Z = ${iterSol.zVal.format()}</strong>. Cliquez sur <strong>Suivant</strong> pour tester l'optimalité.`,
+          title: `Bilan de l'itération ${k} — Tableau complet`,
+          pedagogicalNote: cycleNote,
+          description: () => p1
+            ? `Toutes les lignes de l'itération <strong>${k}</strong> sont calculées. L'objectif auxiliaire vaut <strong class="mono" style="color:var(--blue);">W = ${iterSol.zVal.format()}</strong> : la somme des artificielles est encore de <strong class="mono">${iterSol.zVal.neg().format()}</strong>. Cliquez sur <strong>Suivant</strong> pour tester la fin de la phase 1.`
+            : `Toutes les lignes de l'itération <strong>${k}</strong> sont calculées. La valeur actuelle de la fonction objectif est <strong class="mono" style="color:var(--blue);">${objName} = ${iterSol.zVal.format()}</strong>. Cliquez sur <strong>Suivant</strong> pour tester l'optimalité.`,
           showOldTable: false,
           showRatio: false,
           mainTable: cloneMatrix(table),
           mainBasis: [...basis],
-          mainTableTitle: `Tableau complet (Itération ${iter})`,
+          mainTableTitle: `Tableau complet (Itération ${k})`,
           highlights: {},
           iterSolution: iterSol,
         });
       }
 
-      return steps;
+      // =====================================================================
+      // BOUCLE PRINCIPALE
+      // =====================================================================
+      for (let guard = 0; ; guard++) {
+        if (guard > 2000) throw new Error('Nombre maximal d\'itérations dépassé.');
+        const objIdx = table.length - 1;
+        const objName = basis[objIdx];
+        const rhs = cols.length - 1;
+        const T = tag();
+
+        // ----- Choix de la variable entrante (jamais une artificielle) -----
+        let pivotCol = -1;
+        let bestCoeff = ZERO;
+        for (let j = 0; j < rhs; j++) {
+          if (isArtificial(cols[j])) continue;
+          const val = table[objIdx][j];
+          const improves = isFr ? val.isPos() : val.isNeg();
+          const better = pivotCol === -1 || (!useBland && (isFr ? val.cmp(bestCoeff) > 0 : val.cmp(bestCoeff) < 0));
+          if (improves && better) { bestCoeff = val; pivotCol = j; }
+        }
+
+        // ================= Plus de variable entrante =======================
+        if (pivotCol === -1) {
+          if (phase === 2) {
+            const sol = extractSolution(table, basis, cols, conv);
+            sol.uniqueness = uniquenessMessage(table, basis, cols);
+            sol.slacks = rows.map((r, i) => (r.op === 'eq' ? null : { name: nameE(i), kind: r.op === 'le' ? 'écart' : 'surplus' })).filter(Boolean);
+            const lastIter = iter;
+            push({
+              iteration: lastIter,
+              phaseLabel: `${T}Solution Optimale`,
+              shortLocation: `Itération ${lastIter} • Optimum atteint`,
+              lineGroupId: `iter${lastIter + 1}_opt`,
+              iterGroupId: `iter${lastIter + 1}`,
+              title: "Critère d'arrêt vérifié — Solution Optimale atteinte !",
+              pedagogicalNote: sol.uniqueness.text,
+              description: () => isFr
+                ? `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≤ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`
+                : `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≥ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`,
+              showOldTable: false,
+              showRatio: false,
+              mainTable: cloneMatrix(table),
+              mainBasis: [...basis],
+              mainTableTitle: `Tableau Final Optimal (Itération ${lastIter})`,
+              highlights: { mainRowHighlight: { row: objIdx, color: 'green' } },
+              isOptimal: true,
+              solution: sol,
+            });
+            return steps;
+          }
+
+          // ---------- Fin de la phase 1 ----------
+          const wVal = getZValueFromCell(table[objIdx][rhs], conv);   // = −Σ artificielles
+          const sumArt = wVal.neg();
+          const phase1Iter = iter;
+
+          if (!wVal.isZero()) {
+            const stuck = basis
+              .map((v, i) => ({ v, val: i < nCons() ? table[i][rhs] : ZERO }))
+              .filter(e => isArtificial(e.v) && e.val.isPos());
+            push({
+              iteration: phase1Iter,
+              phaseLabel: 'Phase 1 • Problème infaisable',
+              shortLocation: `Itération ${phase1Iter} • Phase 1 terminée : infaisable`,
+              lineGroupId: 'p1_end',
+              iterGroupId: 'p1_end',
+              title: 'Phase 1 terminée — W* ≠ 0 : le problème est infaisable',
+              description: () => `Plus aucune variable ne peut améliorer W, et pourtant <strong class="mono" style="color:var(--rose);">W* = ${wVal.format()} ≠ 0</strong> : la somme des artificielles vaut encore <strong>${sumArt.format()}</strong>${stuck.length ? ` (${stuck.map(e => `${e.v} = ${e.val.format()}`).join(', ')})` : ''}. Il est donc <strong>impossible</strong> de satisfaire simultanément toutes les contraintes : le domaine admissible est <strong>vide</strong> et le problème n'a <strong>aucune solution</strong> (donc pas d'optimum).`,
+              pedagogicalNote: `Les artificielles n'existent pas dans le vrai problème. Si on n'arrive pas à les annuler avec le meilleur effort possible (maximiser W), c'est que les contraintes d'origine sont incompatibles entre elles.`,
+              showOldTable: false,
+              showRatio: false,
+              mainTable: cloneMatrix(table),
+              mainBasis: [...basis],
+              mainTableTitle: `Tableau final de la phase 1 (Itération ${phase1Iter})`,
+              highlights: { mainRowHighlight: { row: objIdx, color: 'amber' } },
+              isInfeasible: true,
+              infeasible: { wVal, sumArt, stuck },
+            });
+            return steps;
+          }
+
+          push({
+            iteration: phase1Iter,
+            phaseLabel: 'Phase 1 • Terminée',
+            shortLocation: `Itération ${phase1Iter} • Phase 1 terminée : W* = 0`,
+            lineGroupId: 'p1_end_ok',
+            iterGroupId: 'p1_end',
+            title: 'Phase 1 terminée — W* = 0 : le problème est réalisable',
+            description: () => isFr
+              ? `Tous les coefficients de la ligne <strong>W</strong> (hors artificielles) sont <strong>≤ 0</strong> et <strong>W* = 0</strong> : la somme des artificielles est nulle. Les contraintes d'origine sont <strong>compatibles</strong> et la base actuelle correspond à un sommet du domaine admissible.`
+              : `Tous les coefficients de la ligne <strong>W</strong> (hors artificielles) sont <strong>≥ 0</strong> et <strong>W* = 0</strong> : la somme des artificielles est nulle. Les contraintes d'origine sont <strong>compatibles</strong> et la base actuelle correspond à un sommet du domaine admissible.`,
+            pedagogicalNote: `On n'a pas encore optimisé Z : on a seulement trouvé un point de départ <strong>réalisable</strong>. Il reste à (1) évacuer d'éventuelles artificielles restées en base à 0, (2) supprimer les colonnes aᵢ et la ligne W, puis (3) lancer la phase 2.`,
+            showOldTable: false,
+            showRatio: false,
+            mainTable: cloneMatrix(table),
+            mainBasis: [...basis],
+            mainTableTitle: `Tableau final de la phase 1 (Itération ${phase1Iter})`,
+            highlights: { mainRowHighlight: { row: objIdx, color: 'green' } },
+          });
+
+          // Artificielles restées en base (nécessairement à 0) : on les évacue
+          for (;;) {
+            const r = basis.findIndex((v, idx) => idx < nCons() && isArtificial(v));
+            if (r === -1) break;
+            const aName = basis[r];
+            let j = -1;
+            for (let jj = 0; jj < rhs; jj++) {
+              if (!isArtificial(cols[jj]) && !table[r][jj].isZero()) { j = jj; break; }
+            }
+            const rowNo = r + 1;
+
+            if (j === -1) {
+              const beforeTable = cloneMatrix(table);
+              const beforeBasis = [...basis];
+              table.splice(r, 1);
+              basis.splice(r, 1);
+              push({
+                iteration: iter,
+                phaseLabel: 'Phase 1 • Contrainte redondante',
+                shortLocation: `Itération ${iter} • Suppression de la ligne ${aName}`,
+                lineGroupId: `p1_redundant_${rowNo}`,
+                iterGroupId: 'p1_end',
+                title: `Contrainte redondante : suppression de la ligne ${aName}`,
+                description: () => `L'artificielle <strong>${aName}</strong> est restée en base à la valeur 0, et <strong>tous les coefficients de sa ligne</strong> (hors artificielles) sont <strong>nuls</strong> : on ne peut la faire sortir par aucun pivot. Cette ligne se lit « 0 = 0 » : la contrainte correspondante est une <strong>combinaison des autres</strong> (redondante). On la supprime sans rien changer au problème.`,
+                showOldTable: true,
+                oldTable: beforeTable,
+                oldBasis: beforeBasis,
+                oldTableTitle: 'Avant suppression',
+                showRatio: false,
+                mainTable: cloneMatrix(table),
+                mainBasis: [...basis],
+                mainTableTitle: `Tableau après suppression de la ligne ${aName}`,
+                highlights: { oldRow: { row: r, color: 'rose' } },
+              });
+              continue;
+            }
+
+            const k = ++iter;
+            const enteringVar = cols[j];
+            const pv = table[r][j];
+            push({
+              iteration: k,
+              phaseLabel: 'Phase 1 • Évacuer une artificielle',
+              shortLocation: `Itération ${k} • Pivot ${pv.format()} pour sortir ${aName}`,
+              lineGroupId: `iter${k}_drive`,
+              iterGroupId: `iter${k}`,
+              title: `${aName} est en base à 0 : on la remplace par ${enteringVar}`,
+              description: () => `L'artificielle <strong>${aName}</strong> est encore en base, à la valeur <strong>0</strong>. On ne peut pas la laisser entrer en phase 2. Sur sa ligne, le premier coefficient non nul parmi les vraies variables est <strong class="mono" style="color:var(--orange);">${pv.format()}</strong> (colonne <strong>${enteringVar}</strong>) : on pivote dessus, et <strong>${enteringVar}</strong> remplace <strong>${aName}</strong>.`,
+              pedagogicalNote: `Ici on n'a pas besoin du test des ratios : le second membre de cette ligne vaut <strong>0</strong>, donc le pivot (même négatif) ne modifie aucun second membre. La solution et les valeurs de W et Z restent identiques : c'est un <strong>pivot dégénéré</strong>.`,
+              showOldTable: false,
+              showRatio: false,
+              mainTable: cloneMatrix(table),
+              mainBasis: [...basis],
+              mainTableTitle: `Tableau (Itération ${k - 1}) — Pivot pour évacuer ${aName}`,
+              highlights: {
+                mainColHighlight: { col: j, color: 'blue' },
+                mainRowHighlight: { row: r, color: 'amber' },
+                mainCells: [{ row: r, col: j, color: 'orange', badge: 'P', ref: 'pivot' }],
+              },
+            });
+            performPivot(k, r, j);
+          }
+
+          // Suppression des colonnes artificielles et de la ligne W
+          const prevTable = cloneMatrix(table);
+          const prevBasis = [...basis];
+          const prevCols = cols.slice();
+          const keep = cols.map(name => !isArtificial(name));
+          const removed = cols.filter(isArtificial);
+          cols = cols.filter((_, jj) => keep[jj]);
+          table = table.slice(0, -1).map(row => row.filter((_, jj) => keep[jj]));
+          basis = basis.slice(0, -1);
+          phase = 2;
+          useBland = false;
+          visited = new Set([basisKey()]);
+          const startIter = iter;
+          push({
+            iteration: startIter,
+            oldCols: prevCols,
+            phaseLabel: 'Phase 2 • Début',
+            shortLocation: `Itération ${startIter} • Début de la phase 2`,
+            lineGroupId: 'p1_cleanup',
+            iterGroupId: 'p1_end',
+            title: 'Début de la phase 2 — on supprime les artificielles et la ligne W',
+            description: () => `On supprime les colonnes <strong>${removed.join(', ')}</strong> (les artificielles ne servent plus) et la <strong>ligne W</strong>. Il reste un tableau du problème d'origine, <strong>déjà sous forme canonique</strong> : la ligne Z a été mise à jour à chaque pivot de la phase 1. On applique maintenant le simplexe habituel sur la ligne <strong>Z</strong>.`,
+            pedagogicalNote: `La base réalisable trouvée en phase 1 est le point de départ de la phase 2. À partir d'ici, <strong>toutes les solutions restent réalisables</strong> : on ne fait plus qu'améliorer Z.`,
+            showOldTable: true,
+            oldTable: prevTable,
+            oldBasis: prevBasis,
+            oldTableTitle: `Avant : fin de la phase 1`,
+            showRatio: false,
+            mainTable: cloneMatrix(table),
+            mainBasis: [...basis],
+            mainTableTitle: `Tableau de départ de la phase 2 (Itération ${startIter})`,
+            highlights: {},
+          });
+          continue;
+        }
+
+        // ================= Choix de la variable entrante ====================
+        const k = ++iter;
+        const iterGroupId = `iter${k}`;
+        const enteringVar = cols[pivotCol];
+        const bestC = bestCoeff;
+        const blandNow = useBland;
+        const enterTies = cols.slice(0, rhs).filter((nm, j) => !isArtificial(nm) && table[objIdx][j].cmp(bestC) === 0);
+        const notesA = [];
+        if (blandNow) {
+          notesA.push(`<strong>Règle de Bland (anti-cyclage) :</strong> on ne prend plus le meilleur coefficient, mais la première colonne améliorante (plus petit indice).`);
+        } else if (enterTies.length > 1) {
+          notesA.push(`Égalité entre ${enterTies.join(', ')} : on peut choisir l'une ou l'autre. Par convention, on prend ici la première.`);
+        }
+        if (phase === 1) {
+          notesA.push(`<strong>Phase 1</strong> : on lit la ligne <strong>W</strong>. Les colonnes artificielles ne sont jamais candidates : une fois sorties de la base, elles n'y reviennent pas.`);
+        }
+
+        push({
+          iteration: k,
+          phaseLabel: `${T}Sous-étape A • Variable entrante`,
+          shortLocation: `Itération ${k} • ${T}Sous-étape A : Colonne pivot ${enteringVar}`,
+          lineGroupId: `iter${k}_phaseA`,
+          iterGroupId,
+          title: `Choix de la variable entrante : ${enteringVar}`,
+          pedagogicalNote: notesA.length ? notesA.join('<br>') : null,
+          description: () => blandNow
+            ? `Sur la ligne <strong>${objName}</strong>, la première colonne de coefficient strictement ${isFr ? 'positif' : 'négatif'} est <strong>${enteringVar}</strong> (<strong class="mono">${bestC.format()}</strong>). La variable <strong>${enteringVar}</strong> entre donc en base.`
+            : isFr
+              ? `Sur la ligne <strong>${objName}</strong>, le plus grand coefficient strictement positif est <strong class="mono" style="color:var(--blue);">${bestC.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`
+              : `Sur la ligne <strong>${objName}</strong>, le coefficient strictement négatif le plus petit est <strong class="mono" style="color:var(--blue);">${bestC.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`,
+          showOldTable: false,
+          showRatio: false,
+          mainTable: cloneMatrix(table),
+          mainBasis: [...basis],
+          mainTableTitle: `Tableau (Itération ${k - 1}) — Colonne pivot : ${enteringVar}`,
+          highlights: {
+            mainColHighlight: { col: pivotCol, color: 'blue' },
+            mainCells: [{ row: objIdx, col: pivotCol, color: 'blue', badge: '★', ref: 'enter' }],
+          },
+        });
+
+        // ================= Ratios & variable sortante =======================
+        const nC = nCons();
+        const ratios = Array(nC).fill(null);
+        let pivotRow = -1;
+        let minRatio = null;
+
+        for (let i = 0; i < nC; i++) {
+          const rowLabel = basis[i];
+          const bi = table[i][rhs];
+          const aip = table[i][pivotCol];
+          const isValid = aip.isPos();
+          let ratioVal = null;
+
+          if (isValid) {
+            ratioVal = bi.div(aip);
+            ratios[i] = { valid: true, val: ratioVal };
+            const blandTie = useBland && minRatio !== null && ratioVal.cmp(minRatio) === 0
+              && cols.indexOf(rowLabel) < cols.indexOf(basis[pivotRow]);
+            if (minRatio === null || ratioVal.cmp(minRatio) < 0 || blandTie) {
+              minRatio = ratioVal;
+              pivotRow = i;
+            }
+          } else {
+            ratios[i] = { valid: false, val: null };
+          }
+
+          const ratiosSnapshot = ratios.map(r => (r ? { ...r } : null));
+          const origin = `Tableau (${k - 1}) • Ligne ${rowLabel}`;
+          push({
+            iteration: k,
+            phaseLabel: `${T}Sous-étape B • Calcul des ratios`,
+            shortLocation: `Itération ${k} • ${T}Sous-étape B : Ratio ligne ${rowLabel}`,
+            lineGroupId: `iter${k}_phaseB`,
+            iterGroupId,
+            title: `Calcul du ratio — Ligne ${rowLabel}`,
+            description: () => isValid
+              ? `Sur la ligne <strong>${rowLabel}</strong>, le coefficient en colonne pivot <strong>${enteringVar}</strong> vaut <strong class="mono">${aip.format()} &gt; 0</strong>. On calcule le ratio <span class="mono">b / a</span>.`
+              : `Sur la ligne <strong>${rowLabel}</strong>, le coefficient en colonne pivot vaut <strong class="mono" style="color:var(--rose);">${aip.format()} ≤ 0</strong> : cette ligne est <strong>ignorée (≤ 0)</strong>.`,
+            formulaCards: () => isValid ? {
+              cards: [
+                { ref: 'c1', badge: '①', tone: 'blue', value: bi.format(), label: 'Membre droit (b)', origin: `${origin}, Col. b` },
+                { op: '÷' },
+                { ref: 'c2', badge: '②', tone: 'orange', value: aip.format(), label: 'Coeff. colonne pivot', origin: `${origin}, Col. ${enteringVar}` },
+                { op: '=' },
+                { ref: 'res', badge: '=', tone: 'green', value: ratioVal.format(), label: 'Ratio', origin: `Colonne Ratio • Ligne ${rowLabel}` },
+              ],
+            } : null,
+            showOldTable: false,
+            showRatio: true,
+            ratios: ratiosSnapshot,
+            mainTable: cloneMatrix(table),
+            mainBasis: [...basis],
+            mainTableTitle: `Tableau (Itération ${k - 1}) — Calcul des ratios`,
+            highlights: {
+              mainColHighlight: { col: pivotCol, color: 'blue' },
+              mainCells: [
+                { row: i, col: rhs, color: 'blue', badge: '①', ref: 'c1' },
+                { row: i, col: pivotCol, color: isValid ? 'orange' : 'rose', badge: isValid ? '②' : '✕', ref: 'c2' },
+              ],
+              ratioHighlightRow: i,
+              ratioRef: isValid ? 'res' : null,
+            },
+          });
+        }
+
+        if (pivotRow === -1) {
+          push({
+            iteration: k,
+            phaseLabel: 'Problème non borné',
+            shortLocation: `Itération ${k} • Solution non bornée`,
+            lineGroupId: `iter${k}_unbounded`,
+            iterGroupId,
+            title: 'Problème non borné détecté !',
+            description: () => `Dans les lignes de contraintes, tous les coefficients de la colonne pivot <strong>${enteringVar}</strong> sont ≤ 0 : aucune contrainte ne limite l'augmentation de <strong>${enteringVar}</strong>. Z peut donc croître indéfiniment : le programme n'admet <strong>pas de maximum fini</strong>.`,
+            pedagogicalNote: twoPhase ? `Le problème est bien <strong>réalisable</strong> (la phase 1 a réussi) : il est seulement <strong>non borné</strong>. Ce sont deux situations différentes.` : null,
+            showOldTable: false,
+            showRatio: true,
+            ratios: ratios.map(r => (r ? { ...r } : null)),
+            mainTable: cloneMatrix(table),
+            mainBasis: [...basis],
+            mainTableTitle: 'Tableau — Problème non borné',
+            highlights: { mainColHighlight: { col: pivotCol, color: 'rose' } },
+            isUnbounded: true,
+            unboundedVar: enteringVar,
+          });
+          return steps;
+        }
+
+        const leavingVar = basis[pivotRow];
+        const pivotVal = table[pivotRow][pivotCol];
+        const minR = minRatio;
+        const tiedRows = ratios.map((r, i) => (r && r.valid && r.val.cmp(minR) === 0 ? basis[i] : null)).filter(Boolean);
+        const ratioNotes = [];
+        if (tiedRows.length > 1) {
+          ratioNotes.push(`<strong>Égalité de ratios</strong> entre les lignes ${tiedRows.join(', ')} : ${useBland ? 'la règle de Bland fait sortir la variable de plus petit indice' : 'on retient ici la première ligne'}. Au tableau suivant, une variable de base vaudra 0 (solution dégénérée).`);
+        }
+        if (minR.isZero()) {
+          ratioNotes.push(`<strong>Pivot dégénéré</strong> (ratio nul) : la base change, mais la solution et ${objName} restent identiques.`);
+        }
+        push({
+          iteration: k,
+          phaseLabel: `${T}Sous-étape B • Pivot identifié`,
+          shortLocation: `Itération ${k} • ${T}Sous-étape B : Pivot = ${pivotVal.format()}`,
+          lineGroupId: `iter${k}_phaseB_sel`,
+          iterGroupId,
+          title: `Variable sortante : ${leavingVar} • Pivot = ${pivotVal.format()}`,
+          pedagogicalNote: ratioNotes.join('<br>') || null,
+          description: () => `Le plus petit ratio (positif ou nul) est <strong class="mono" style="color:var(--green);">${minR.format()}</strong> sur la ligne <strong>${leavingVar}</strong>. Donc <strong>${leavingVar}</strong> sort de la base et <strong>${enteringVar}</strong> la remplace. Le <strong>Pivot</strong> à l'intersection vaut <strong class="mono" style="color:var(--orange);">${pivotVal.format()}</strong>.`,
+          showOldTable: false,
+          showRatio: true,
+          ratios: ratios.map(r => (r ? { ...r } : null)),
+          mainTable: cloneMatrix(table),
+          mainBasis: [...basis],
+          mainTableTitle: `Tableau (Itération ${k - 1}) — Pivot sélectionné`,
+          highlights: {
+            mainColHighlight: { col: pivotCol, color: 'blue' },
+            mainRowHighlight: { row: pivotRow, color: 'amber' },
+            mainCells: [{ row: pivotRow, col: pivotCol, color: 'orange', badge: 'P', ref: 'pivot' }],
+            ratioHighlightRow: pivotRow,
+          },
+        });
+
+        performPivot(k, pivotRow, pivotCol);
+      }
     }
 
     // =========================================================================
     // 5. RENDU DES TABLEAUX (SANS POSITION ABSOLUTE, ANTI-CHEVAUCHEMENT)
+    //    Les colonnes (cols) et les lignes objectif (Z, éventuellement W) sont
+    //    déduites des données : le rendu n'a plus besoin de (n, m).
     // =========================================================================
-    function renderSimplexTable(matrix, basis, n, m, options = {}) {
+    function renderSimplexTable(matrix, basis, cols, options = {}) {
       const {
         showRatio = false,
         ratios = null,
@@ -2326,22 +2703,23 @@
         normalizedPivotRow = -1,
       } = options;
 
-      const colNames = getColNames(n, m);
-      const numCols = colNames.length;
+      const numCols = cols.length;
       const numRows = matrix.length;
       const zColSign = convention === 'fr' ? '-1' : '1';
+      const hasW = basis.includes('W');
 
       let html = `<table class="simplex-table"><thead><tr>`;
       html += `<th class="col-base">Base</th>`;
       if (showZCol) {
         html += `<th>Z</th>`;
+        if (hasW) html += `<th>W</th>`;
       }
       for (let j = 0; j < numCols; j++) {
         const isB = j === numCols - 1;
         const isColHl = colHighlight && colHighlight.col === j;
-        let cls = isB ? 'col-b' : '';
+        let cls = isB ? 'col-b' : (isArtificial(cols[j]) ? 'col-art' : '');
         if (isColHl) cls += ` hl-col-${colHighlight.color}`;
-        html += `<th class="${cls.trim()}">${colNames[j]}</th>`;
+        html += `<th class="${cls.trim()}">${cols[j]}</th>`;
       }
       if (showRatio) {
         html += `<th class="col-ratio">Ratio (b / a)</th>`;
@@ -2349,12 +2727,12 @@
       html += `</tr></thead><tbody>`;
 
       for (let i = 0; i < numRows; i++) {
-        const isZRow = i === numRows - 1;
+        const isObjRow = isObjLabel(basis[i]);
         const isNormPivot = normalizedPivotRow === i;
         const isRowHl = rowHighlight && rowHighlight.row === i;
 
-        let trCls = [];
-        if (isZRow) trCls.push('row-z');
+        const trCls = [];
+        if (isObjRow) trCls.push('row-z');
         if (isNormPivot) trCls.push('row-norm-pivot');
         if (isRowHl) trCls.push(`hl-row-${rowHighlight.color}`);
 
@@ -2362,15 +2740,18 @@
 
         // Colonne Base
         html += `<td class="col-base"><div class="base-inner">`;
-        html += `<span class="base-var${isZRow ? ' is-z' : ''}">${basis[i]}</span>`;
+        html += `<span class="base-var${isObjRow ? ' is-z' : ''}">${basis[i]}</span>`;
         if (isNormPivot) {
           html += `<span class="pivot-norm-pill">pivot norm.</span>`;
         }
         html += `</div></td>`;
 
-        // Colonne Z optionnelle
+        // Colonnes Z / W optionnelles
         if (showZCol) {
-          html += `<td><div class="cell-inner"><span class="cell-val">${isZRow ? zColSign : '0'}</span></div></td>`;
+          html += `<td><div class="cell-inner"><span class="cell-val">${basis[i] === 'Z' ? zColSign : '0'}</span></div></td>`;
+          if (hasW) {
+            html += `<td><div class="cell-inner"><span class="cell-val">${basis[i] === 'W' ? zColSign : '0'}</span></div></td>`;
+          }
         }
 
         // Colonnes variables + b
@@ -2381,7 +2762,7 @@
           const primaryHl = matches[0] || null;
           const isColHl = colHighlight && colHighlight.col === j;
 
-          let tdCls = [];
+          const tdCls = [];
           if (isB) tdCls.push('col-b');
           if (primaryHl) {
             tdCls.push(`cell-hl-${primaryHl.color}`);
@@ -2394,7 +2775,6 @@
 
           html += `<td class="${tdCls.join(' ')}"${refAttr}><div class="cell-inner">`;
 
-          // Pastilles ① ② ③ = empilées proprement au-dessus de la valeur
           if (matches.length > 0) {
             html += `<div class="badge-row">`;
             for (const mItem of matches) {
@@ -2405,15 +2785,14 @@
             html += `</div>`;
           }
 
-          // Valeur numérique
           if (val === null) {
             html += `<span class="cell-empty">·</span>`;
           } else {
             html += `<span class="cell-val">${val.format()}</span>`;
-            // En convention francophone, sous-badge discret Z = ... sous la valeur de Gauss-Jordan
-            if (convention === 'fr' && isZRow && isB) {
-              const realZ = getZValueFromCell(val, 'fr');
-              html += `<span class="z-sub-badge">Z = ${realZ.format()}</span>`;
+            // Convention francophone : la case b d'une ligne objectif contient −Z (ou −W)
+            if (convention === 'fr' && isObjRow && isB) {
+              const real = getZValueFromCell(val, 'fr');
+              html += `<span class="z-sub-badge">${basis[i]} = ${real.format()}</span>`;
             }
           }
 
@@ -2422,11 +2801,11 @@
 
         // Colonne Ratio
         if (showRatio) {
-          if (isZRow) {
+          if (isObjRow) {
             html += `<td class="col-ratio"><div class="cell-inner"><span class="cell-empty">—</span></div></td>`;
           } else {
             const rObj = ratios ? ratios[i] : null;
-            let rCls = ['col-ratio'];
+            const rCls = ['col-ratio'];
             let rRefAttr = '';
             let inner = `<span class="cell-empty">·</span>`;
 
@@ -2512,13 +2891,24 @@
     }
 
     function renderSolutionSummary(step) {
-      const { n, m, A, b } = currentProblem;
+      const { n, m, A, b, ops } = currentProblem;
       const card = document.getElementById('summaryCard');
       const content = document.getElementById('summaryContent');
+      const bigLine = (label, title, boxLabel, boxVal, bad) => `
+          <div class="summary-head">
+            <div>
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(${bad ? '--rose' : '--green'});">${label}</div>
+              <h3 style="margin:2px 0 0; font-size:19px;">${title}</h3>
+            </div>
+            <div class="z-star-box${bad ? ' bad' : ''}">
+              <div class="z-star-label">${boxLabel}</div>
+              <div class="z-star-val">${boxVal}</div>
+            </div>
+          </div>`;
 
       if (step.isOptimal && step.solution) {
-        const { values, zVal, inBasis, uniqueness } = step.solution;
-        card.classList.remove('hidden');
+        const { values, zVal, inBasis, uniqueness, slacks } = step.solution;
+        card.classList.remove('hidden', 'is-bad');
         card.classList.add('is-optimal');
 
         let decHtml = '';
@@ -2537,16 +2927,15 @@
         }
 
         let slackHtml = '';
-        for (let i = 0; i < m; i++) {
-          const name = `e${subIndex(i + 1)}`;
-          const inB = inBasis.has(name);
+        for (const s of slacks) {
+          const inB = inBasis.has(s.name);
           slackHtml += `
             <div class="var-card">
               <div class="var-card-top">
-                <strong class="mono">${name}</strong>
+                <strong class="mono">${s.name} <span style="font-weight:600; color:var(--text-light); font-size:11px;">(${s.kind})</span></strong>
                 <span class="basis-tag${inB ? ' in-basis' : ''}">${inB ? 'En base' : 'Hors base'}</span>
               </div>
-              <span class="var-card-val" style="color:var(--text-main);">${values[name].format()}</span>
+              <span class="var-card-val" style="color:var(--text-main);">${values[s.name].format()}</span>
             </div>
           `;
         }
@@ -2560,40 +2949,34 @@
             lhs = lhs.add(A[i][j].mul(xv));
             parts.push(`${fmtParen(A[i][j])}×${fmtParen(xv)}`);
           }
-          const slackVal = values[`e${subIndex(i + 1)}`];
-          const ok = lhs.cmp(b[i]) <= 0 && !slackVal.isNeg() && lhs.add(slackVal).cmp(b[i]) === 0;
+          const op = ops[i];
+          const cmp = lhs.cmp(b[i]);
+          const ok = op === 'le' ? cmp <= 0 : op === 'ge' ? cmp >= 0 : cmp === 0;
+          const gap = op === 'le' ? b[i].sub(lhs) : op === 'ge' ? lhs.sub(b[i]) : null;
+          const status = !ok ? '✗ Violée' : (gap === null ? '✓ Vérifiée' : gap.isZero() ? '✓ Saturée' : '✓ Vérifiée');
           checkRows += `
             <tr class="mono">
               <td><strong>C${i + 1}</strong></td>
               <td>${parts.join(' + ')}</td>
-              <td><strong>${lhs.format()} ≤ ${b[i].format()}</strong></td>
-              <td>e${subIndex(i + 1)} = ${slackVal.format()}</td>
-              <td style="color:var(${ok ? '--green' : '--rose'}); font-weight:800;">${ok ? (slackVal.isZero() ? '✓ Saturée' : '✓ Vérifiée') : '✗ Violée'}</td>
+              <td><strong>${lhs.format()} ${OP_SYMBOL[op]} ${b[i].format()}</strong></td>
+              <td>${gap === null ? '—' : `marge = ${gap.format()}`}</td>
+              <td style="color:var(${ok ? '--green' : '--rose'}); font-weight:800;">${status}</td>
             </tr>
           `;
         }
 
         content.innerHTML = `
-          <div class="summary-head">
-            <div>
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--green);">Résultat Final</div>
-              <h3 style="margin:2px 0 0; font-size:19px;">${uniqueness.multiple ? 'Une solution optimale (parmi une infinité)' : 'Solution Optimale Trouvée'}</h3>
-            </div>
-            <div class="z-star-box">
-              <div class="z-star-label">Maximum</div>
-              <div class="z-star-val">Z* = ${zVal.format()}</div>
-            </div>
-          </div>
+          ${bigLine('Résultat Final', uniqueness.multiple ? 'Une solution optimale (parmi une infinité)' : 'Solution Optimale Trouvée', 'Maximum', `Z* = ${zVal.format()}`, false)}
 
           <div style="margin-top:16px;">
             <div style="font-size:12px; font-weight:700; color:var(--text-light); text-transform:uppercase;">Variables de décision</div>
             <div class="vars-grid">${decHtml}</div>
           </div>
 
-          <div style="margin-top:16px;">
-            <div style="font-size:12px; font-weight:700; color:var(--text-light); text-transform:uppercase;">Variables d'écart</div>
+          ${slackHtml ? `<div style="margin-top:16px;">
+            <div style="font-size:12px; font-weight:700; color:var(--text-light); text-transform:uppercase;">Variables d'écart / de surplus</div>
             <div class="vars-grid">${slackHtml}</div>
-          </div>
+          </div>` : ''}
 
           <div style="margin-top:18px;">
             <div style="font-size:12px; font-weight:700; color:var(--text-light); text-transform:uppercase; margin-bottom:6px;">Vérification des contraintes initiales</div>
@@ -2604,7 +2987,7 @@
                     <th>Contrainte</th>
                     <th>Calcul</th>
                     <th>Comparaison</th>
-                    <th>Écart</th>
+                    <th>Marge</th>
                     <th>État</th>
                   </tr>
                 </thead>
@@ -2613,16 +2996,37 @@
             </div>
           </div>
         `;
-      } else if (step.iterSolution) {
-        const { values, zVal } = step.iterSolution;
+      } else if (step.isInfeasible && step.infeasible) {
+        const { wVal, sumArt, stuck } = step.infeasible;
         card.classList.remove('hidden', 'is-optimal');
+        card.classList.add('is-bad');
+        content.innerHTML = `
+          ${bigLine('Résultat Final', 'Problème infaisable', 'Phase 1', `W* = ${wVal.format()}`, true)}
+          <p style="margin:14px 0 0; font-size:13.5px; color:var(--text-muted);">
+            Même en minimisant au mieux les variables artificielles, leur somme reste égale à <strong class="mono">${sumArt.format()}</strong>${stuck.length ? ` (${stuck.map(e => `<span class="mono">${e.v} = ${e.val.format()}</span>`).join(', ')})` : ''}.
+            Les contraintes sont <strong>incompatibles</strong> : le domaine admissible est vide, il n'existe <strong>ni solution réalisable ni optimum</strong>.
+            Pour continuer, il faut relâcher ou corriger au moins une contrainte.
+          </p>
+        `;
+      } else if (step.isUnbounded) {
+        card.classList.remove('hidden', 'is-optimal');
+        card.classList.add('is-bad');
+        content.innerHTML = `
+          ${bigLine('Résultat Final', 'Problème non borné', 'Maximum', 'Z → +∞', true)}
+          <p style="margin:14px 0 0; font-size:13.5px; color:var(--text-muted);">
+            Le problème est réalisable, mais la variable <strong class="mono">${step.unboundedVar}</strong> peut augmenter sans limite en améliorant Z : il n'y a <strong>pas de maximum fini</strong>.
+          </p>
+        `;
+      } else if (step.iterSolution) {
+        const { values, zVal, objName } = step.iterSolution;
+        card.classList.remove('hidden', 'is-optimal', 'is-bad');
         const pills = Object.entries(values)
           .map(([k, v]) => `<span class="z-badge">${k} = ${v.format()}</span>`)
           .join(' ');
         content.innerHTML = `
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
             <strong style="font-size:14px;">Solution de base actuelle (Itération ${step.iteration})</strong>
-            <span class="z-badge main">Z = ${zVal.format()}</span>
+            <span class="z-badge main">${objName} = ${zVal.format()}</span>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">${pills}</div>
         `;
@@ -2631,27 +3035,20 @@
       }
     }
 
-    function updateDualLayoutClass(isDual) {
-      const grid = document.getElementById('tablesGrid');
-      const btn = document.getElementById('btnToggleLayout');
-      grid.className = 'tables-grid';
-      if (isDual) {
-        grid.classList.add('dual', `layout-${dualLayout}`);
-        btn.classList.remove('hidden');
-        if (dualLayout === 'auto') btn.textContent = 'Disposition : Auto (côte à côte ≥ 1280px)';
-        else if (dualLayout === 'side') btn.textContent = 'Disposition : Côte à côte';
-        else btn.textContent = 'Disposition : Empilé';
-      } else {
-        btn.classList.add('hidden');
-      }
-    }
-
     const resolveText = v => (typeof v === 'function' ? v() : v);
+
+    // Badge « Z = … » (ou « W = … ») d'un tableau : valeur de sa DERNIÈRE ligne
+    function objBadgeText(table, basis) {
+      const last = table.length - 1;
+      const row = table[last];
+      const cell = row[row.length - 1];
+      const name = basis[last];
+      return cell === null ? `${name} en cours de calcul…` : `${name} = ${getZValueFromCell(cell, convention).format()}`;
+    }
 
     function renderCurrentStep() {
       if (!timeline.length) return;
       const step = timeline[currentStepIdx];
-      const { n, m } = currentProblem;
       const total = timeline.length;
 
       // Navigation
@@ -2705,14 +3102,15 @@
         oldWrapper.classList.remove('hidden');
         document.getElementById('oldTableTitle').innerHTML =
           `<span class="status-dot"></span><span>${step.oldTableTitle}</span>`;
-        const oldZ = getZValueFromCell(step.oldTable[m][n + m], convention);
-        document.getElementById('oldTableZBadge').textContent = `Z = ${oldZ.format()}`;
+        document.getElementById('oldTableZBadge').textContent = objBadgeText(step.oldTable, step.oldBasis);
         document.getElementById('oldTableMount').innerHTML = renderSimplexTable(
           step.oldTable,
           step.oldBasis,
-          n,
-          m,
-          { cellHighlights: step.highlights.oldCells || [] }
+          step.oldCols,
+          {
+            cellHighlights: step.highlights.oldCells || [],
+            rowHighlight: step.highlights.oldRow || null,
+          }
         );
       } else {
         oldWrapper.classList.add('hidden');
@@ -2721,16 +3119,12 @@
       // Tableau principal / Nouveau tableau
       document.getElementById('mainTableTitle').innerHTML =
         `<span class="status-dot main"></span><span>${step.mainTableTitle}</span>`;
-      const mainZ = getZValueFromCell(step.mainTable[m][n + m], convention);
-      document.getElementById('mainTableZBadge').textContent = mainZ !== null
-        ? `Z = ${mainZ.format()}`
-        : 'Z en cours de calcul…';
+      document.getElementById('mainTableZBadge').textContent = objBadgeText(step.mainTable, step.mainBasis);
 
       document.getElementById('mainTableMount').innerHTML = renderSimplexTable(
         step.mainTable,
         step.mainBasis,
-        n,
-        m,
+        step.cols,
         {
           showRatio: step.showRatio,
           ratios: step.ratios || null,
@@ -2745,6 +3139,22 @@
 
       renderSolutionSummary(step);
     }
+
+    function updateDualLayoutClass(isDual) {
+      const grid = document.getElementById('tablesGrid');
+      const btn = document.getElementById('btnToggleLayout');
+      grid.className = 'tables-grid';
+      if (isDual) {
+        grid.classList.add('dual', `layout-${dualLayout}`);
+        btn.classList.remove('hidden');
+        if (dualLayout === 'auto') btn.textContent = 'Disposition : Auto (côte à côte ≥ 1280px)';
+        else if (dualLayout === 'side') btn.textContent = 'Disposition : Côte à côte';
+        else btn.textContent = 'Disposition : Empilé';
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
 
     // =========================================================================
     // 6. CONTRÔLES & NAVIGATION

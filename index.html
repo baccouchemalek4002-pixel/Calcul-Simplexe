@@ -448,6 +448,20 @@
       margin-left: 2px;
     }
 
+    .domains-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      width: 100%;
+    }
+    .dom-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .dom-select { min-width: 74px; }
+
     .constraints-list {
       display: flex;
       flex-direction: column;
@@ -1405,6 +1419,16 @@
             <span class="preset-formula">Min Z = 2x₁ + 3x₂</span>
             <span class="preset-meta">Optimum : x₁ = 3, x₂ = 1, Z* = 9</span>
           </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(7)">
+            <span class="preset-title">Exemple 8 — variable libre</span>
+            <span class="preset-formula">Max Z = 2x₁ − 3x₂ &nbsp;(x₂ libre)</span>
+            <span class="preset-meta">x₂ = x₂⁺ − x₂⁻ • Optimum : x₁ = 1, x₂ = −3, Z* = 11</span>
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(8)">
+            <span class="preset-title">Exemple 9 — variable ≤ 0</span>
+            <span class="preset-formula">Min Z = 2x₁ − x₂ &nbsp;(x₂ ≤ 0)</span>
+            <span class="preset-meta">x₂ = −x₂′ • Optimum : x₁ = 1, x₂ = −2, Z* = 4</span>
+          </button>
         </div>
       </div>
 
@@ -1413,7 +1437,7 @@
         <div class="card-header">
           <div>
             <h2 class="section-title">Définir le programme linéaire</h2>
-            <p class="section-sub">Maximisation ou minimisation sous contraintes ≤, ≥ ou = (bᵢ de signe quelconque) avec xⱼ ≥ 0 — entiers, décimaux ou fractions acceptés. Les ≥ et = déclenchent la méthode des deux phases.</p>
+            <p class="section-sub">Maximisation ou minimisation sous contraintes ≤, ≥ ou = (bᵢ de signe quelconque) avec des variables xⱼ ≥ 0, xⱼ ≤ 0 ou libres (de signe quelconque) — entiers, décimaux ou fractions acceptés. Les ≥ et = déclenchent la méthode des deux phases.</p>
           </div>
           <div class="dim-selectors">
             <label>
@@ -1443,6 +1467,12 @@
           <div class="input-scroll">
             <div id="objectiveContainer" class="objective-row"></div>
           </div>
+        </div>
+
+        <!-- Signe des variables -->
+        <div class="form-block">
+          <label class="form-label">Signe des variables (≥ 0 par défaut ; ≤ 0 ou libre si besoin)</label>
+          <div id="domainsContainer" class="domains-row"></div>
         </div>
 
         <!-- Contraintes (casse exacte préservée) -->
@@ -1732,6 +1762,24 @@
         ops: ['ge', 'ge', 'le'],
         b: ['4', '6', '3'],
       },
+      {
+        // Variable libre : x₂ = x₂⁺ − x₂⁻
+        n: 2, m: 3,
+        c: ['2', '-3'],
+        doms: ['pos', 'free'],
+        A: [['1', '1'], ['1', '-1'], ['0', '1']],
+        ops: ['le', 'le', 'ge'],
+        b: ['6', '4', '-3'],
+      },
+      {
+        // Variable négative : x₂ = −x₂′
+        n: 2, m: 2, sense: 'min',
+        c: ['2', '-1'],
+        doms: ['pos', 'neg'],
+        A: [['1', '-1'], ['0', '1']],
+        ops: ['ge', 'ge'],
+        b: ['3', '-2'],
+      },
     ];
 
 
@@ -1797,6 +1845,18 @@
       if (!values) {
         document.querySelectorAll('.coeff-input, .op-select').forEach(el => { typed[el.id] = el.value; });
       }
+
+      // Signe de chaque variable
+      let domHtml = '';
+      for (let j = 0; j < n; j++) {
+        const d = (values && values.doms && values.doms[j]) || 'pos';
+        domHtml += `<span class="dom-item"><span class="var-label">x${subIndex(j + 1)}</span>`
+          + `<select id="dom_${j}" class="op-select dom-select" aria-label="Signe de x${j + 1}">`
+          + `<option value="pos"${d === 'pos' ? ' selected' : ''}>≥ 0</option>`
+          + `<option value="neg"${d === 'neg' ? ' selected' : ''}>≤ 0</option>`
+          + `<option value="free"${d === 'free' ? ' selected' : ''}>libre</option></select></span>`;
+      }
+      document.getElementById('domainsContainer').innerHTML = domHtml;
 
       const sense = (values && values.sense) || 'max';
       let objHtml = `<select id="sense" class="op-select sense-select" aria-label="Sens de l'optimisation">`
@@ -1879,7 +1939,9 @@
         ops.push(document.getElementById(`op_${i}`).value);
       }
       const sense = document.getElementById('sense').value;
-      return { n, m, c, A, b, ops, sense };
+      const doms = [];
+      for (let j = 0; j < n; j++) doms.push(document.getElementById(`dom_${j}`).value);
+      return { n, m, c, A, b, ops, sense, doms };
     }
 
 
@@ -1941,10 +2003,46 @@
       });
     }
 
-    // Colonnes : x₁..xₙ, puis eᵢ (≤ et ≥), puis aᵢ (≥ et =), puis b
-    function buildLayout(n, rows) {
-      const cols = [];
-      for (let j = 0; j < n; j++) cols.push(`x${subIndex(j + 1)}`);
+    // Variables de signe quelconque → variables ≥ 0 :
+    //   xⱼ ≤ 0   :  xⱼ = −xⱼ′            (colonne et coût de xⱼ changés de signe)
+    //   xⱼ libre :  xⱼ = xⱼ⁺ − xⱼ⁻        (deux colonnes opposées)
+    function expandVariables(prob) {
+      const nOrig = prob.c.length;
+      const doms = prob.doms || prob.c.map(() => 'pos');
+      const vars = [];
+      for (let j = 0; j < nOrig; j++) {
+        const base = `x${subIndex(j + 1)}`;
+        if (doms[j] === 'neg') vars.push({ name: base + '′', orig: j, sign: -1 });
+        else if (doms[j] === 'free') { vars.push({ name: base + '⁺', orig: j, sign: 1 }); vars.push({ name: base + '⁻', orig: j, sign: -1 }); }
+        else vars.push({ name: base, orig: j, sign: 1 });
+      }
+      const c = vars.map(v => (v.sign === 1 ? prob.c[v.orig] : prob.c[v.orig].neg()));
+      const A = prob.A.map(row => vars.map(v => (v.sign === 1 ? row[v.orig] : row[v.orig].neg())));
+      const names = vars.map(v => v.name);
+      const origNames = Array.from({ length: nOrig }, (_, j) => `x${subIndex(j + 1)}`);
+      const changed = doms.some(d => d !== 'pos');
+      const substs = [];
+      for (let j = 0; j < nOrig; j++) {
+        const o = origNames[j];
+        if (doms[j] === 'neg') substs.push({ kind: 'neg', html: `<span class="mono">${o} = −${o}′</span> avec <span class="mono">${o}′ ≥ 0</span>` });
+        else if (doms[j] === 'free') substs.push({ kind: 'free', html: `<span class="mono">${o} = ${o}⁺ − ${o}⁻</span> avec <span class="mono">${o}⁺, ${o}⁻ ≥ 0</span>` });
+      }
+      return { vars, names, n: vars.length, c, A, nOrig, doms, origNames, changed, substs };
+    }
+
+    // Valeurs des variables d'origine à partir des valeurs des variables élargies
+    function decisionOf(values, ex) {
+      return ex.origNames.map((name, j) => {
+        const comps = ex.vars.filter(v => v.orig === j).map(v => ({ name: v.name, val: values[v.name], sign: v.sign }));
+        let value = ZERO;
+        comps.forEach(cp => { value = value.add(cp.sign === 1 ? cp.val : cp.val.neg()); });
+        return { name, dom: ex.doms[j], value, comps };
+      });
+    }
+
+    // Colonnes : variables de décision (élargies), puis eᵢ (≤ et ≥), puis aᵢ (≥ et =), puis b
+    function buildLayout(names, rows) {
+      const cols = names.slice();
       rows.forEach((r, i) => { if (r.op !== 'eq') cols.push(`e${subIndex(i + 1)}`); });
       rows.forEach((r, i) => { if (r.op !== 'le') cols.push(`a${subIndex(i + 1)}`); });
       cols.push('b');
@@ -1952,12 +2050,18 @@
     }
 
     function buildStandardFormHtml(prob, conv) {
-      const { n, c } = prob;
-      const rows = normalizeConstraints(prob);
+      const ex = expandVariables(prob);
+      const c = ex.c;
+      const rows = normalizeConstraints({ ...prob, A: ex.A });
       const twoPhase = rows.some(r => r.op !== 'le');
-      const xNames = Array.from({ length: n }, (_, j) => `x${subIndex(j + 1)}`);
+      const xNames = ex.names;
       const lines = [];
-      lines.push(`<div><strong>Problème :</strong> ${prob.sense === 'min' ? 'minimiser' : 'maximiser'} Z = ${linearExpr(c, xNames)}</div>`);
+      lines.push(`<div><strong>Problème :</strong> ${prob.sense === 'min' ? 'minimiser' : 'maximiser'} Z = ${linearExpr(prob.c, ex.origNames)}</div>`);
+      if (ex.changed) {
+        const domTxt = ex.origNames.map((o, j) => `${o} ${ex.doms[j] === 'neg' ? '≤ 0' : ex.doms[j] === 'free' ? 'libre' : '≥ 0'}`).join(', ');
+        lines.push(`<div><strong>Signe des variables :</strong> ${domTxt}</div>`);
+        ex.substs.forEach(sb => lines.push(`<div style="color:var(--amber-text);">${sb.kind === 'free' ? 'Variable libre' : 'Variable négative'} &nbsp;⟹&nbsp; on pose ${sb.html}</div>`));
+      }
 
       if (conv === 'fr') {
         lines.push(`<div><strong style="color:var(--blue);">Objectif (convention francophone) :</strong> ${linearExpr(c, xNames)} − Z = 0</div>`);
@@ -1972,7 +2076,7 @@
       rows.forEach((r, i) => {
         const e = `e${subIndex(i + 1)}`;
         const a = `a${subIndex(i + 1)}`;
-        const original = `${linearExpr(prob.A[i], xNames)} ${OP_SYMBOL[prob.ops[i]]} ${prob.b[i].format()}`;
+        const original = `${linearExpr(prob.A[i], ex.origNames)} ${OP_SYMBOL[prob.ops[i]]} ${prob.b[i].format()}`;
         if (r.flipped) {
           lines.push(`<div style="color:var(--amber-text);">(C${i + 1}) &nbsp; ${original} &nbsp;⟹&nbsp; <strong>second membre négatif</strong> : on multiplie par −1 (le sens de l'inégalité s'inverse)</div>`);
         }
@@ -1991,7 +2095,7 @@
       return lines.join('');
     }
 
-    function extractSolution(table, basis, cols, conv) {
+    function extractSolution(table, basis, cols, conv, ex) {
       const rhs = cols.length - 1;
       const values = {};
       for (let j = 0; j < rhs; j++) values[cols[j]] = ZERO;
@@ -2003,16 +2107,34 @@
         }
       });
       const last = table.length - 1;
-      return { values, zVal: getZValueFromCell(table[last][rhs], conv), objName: basis[last], inBasis };
+      return { values, zVal: getZValueFromCell(table[last][rhs], conv), objName: basis[last], inBasis, decision: ex ? decisionOf(values, ex) : null };
     }
 
-    // Cherche une AUTRE solution de même valeur Z* à partir du tableau optimal (phase 2).
-    // On fait entrer les variables hors base de coefficient nul sur la ligne Z ;
-    // les pivots dégénérés (ratio 0) sont tous explorés.
-    function findAlternativeOptimum(table, basis, cols) {
+    // Vecteur des variables d'ORIGINE associé à un tableau (variable de base ↦ second membre)
+    function origVector(t, bs, cols, ex, enter) {
+      const rhs = cols.length - 1;
+      const mC = t.length - 1;
+      const vals = {};
+      cols.slice(0, rhs).forEach(nm => { vals[nm] = ZERO; });
+      for (let i = 0; i < mC; i++) if (!isObjLabel(bs[i])) vals[bs[i]] = t[i][rhs];
+      if (enter) {
+        // rayon : la variable entrante vaut 1, les variables de base s'ajustent
+        for (let i = 0; i < mC; i++) if (!isObjLabel(bs[i])) vals[bs[i]] = t[i][rhs].sub(t[i][enter.j]);
+        vals[cols[enter.j]] = ONE;
+      }
+      return decisionOf(vals, ex).map(d => d.value);
+    }
+    const sameVec = (u, v) => u.every((x, k) => x.cmp(v[k]) === 0);
+
+    // Cherche une AUTRE solution optimale (autre point des variables d'origine, même Z*) à partir du
+    // tableau optimal (phase 2). On fait entrer les variables hors base de coefficient nul sur la ligne Z ;
+    // les pivots dégénérés (ratio 0) sont tous explorés. Les deux « jumelles » x⁺/x⁻ d'une variable libre
+    // ne comptent pas : faire entrer x⁻ quand x⁺ est en base ne change pas x = x⁺ − x⁻ en soi.
+    function findAlternativeOptimum(table, basis, cols, ex) {
       const rhs = cols.length - 1;
       const mC = table.length - 1;
       const keyOf = bs => bs.slice(0, mC).sort().join('|');
+      const baseVec = origVector(table, basis, cols, ex, null);
       const seen = new Set([keyOf(basis)]);
       const queue = [{ t: table, bs: basis, depth: 0 }];
       while (queue.length) {
@@ -2027,7 +2149,19 @@
             if (min === null || r.cmp(min) < 0) { min = r; rowsMin = [i]; }
             else if (r.cmp(min) === 0) rowsMin.push(i);
           }
-          if (min === null || min.isPos()) return { variable: cols[j], depth };
+          if (min === null) {
+            // rayon admissible : est-ce vraiment un autre point d'origine ?
+            if (!sameVec(origVector(t, bs, cols, ex, { j }), baseVec)) return { variable: cols[j], depth, ray: true };
+            continue;
+          }
+          if (min.isPos()) {
+            const p = rowsMin[0];
+            const pivotLine = t[p].map(v => v.div(t[p][j]));
+            const next = t.map((row, i) => i === p ? pivotLine : row.map((v, k) => v.sub(row[j].mul(pivotLine[k]))));
+            const nb = [...bs]; nb[p] = cols[j];
+            if (!sameVec(origVector(next, nb, cols, ex, null), baseVec)) return { variable: cols[j], depth };
+            continue;
+          }
           for (const p of rowsMin) {
             const nextBasis = [...bs];
             nextBasis[p] = cols[j];
@@ -2043,32 +2177,37 @@
       return null;
     }
 
-    function uniquenessMessage(table, basis, cols) {
+    function uniquenessMessage(table, basis, cols, ex) {
       const rhs = cols.length - 1;
       const mC = table.length - 1;
-      const alt = findAlternativeOptimum(table, basis, cols);
+      const alt = findAlternativeOptimum(table, basis, cols, ex);
       if (alt) {
         const how = alt.depth > 0 ? ' (après un ou plusieurs pivots dégénérés)' : '';
         return { multiple: true, text: `<strong>Optima multiples :</strong> en faisant entrer en base <strong>${alt.variable}</strong>, dont le coefficient sur la ligne Z est nul${how}, on obtient une autre solution avec le même Z*. Il existe donc une <strong>infinité de solutions optimales</strong> ; celle affichée n'en est qu'une.` };
       }
-      const hasZero = cols.slice(0, rhs).some((name, j) => !basis.slice(0, mC).includes(name) && table[mC][j].isZero());
+      const inB = basis.slice(0, mC);
+      // jumelle (x⁺/x⁻) d'une variable en base : son coefficient nul est normal et ne signale rien
+      const isTwinOfBasic = name => { const v = ex.vars.find(w => w.name === name); return !!v && ex.vars.some(w => w.orig === v.orig && w.name !== name && inB.includes(w.name)); };
+      const hasZero = cols.slice(0, rhs).some((name, j) => !inB.includes(name) && table[mC][j].isZero() && !isTwinOfBasic(name));
       return { multiple: false, text: hasZero
         ? `Une variable hors base a un coefficient nul sur la ligne Z, mais la dégénérescence empêche tout déplacement : la solution optimale est <strong>unique</strong>.`
-        : `Aucune variable hors base n'a un coefficient nul sur la ligne Z : la solution optimale est <strong>unique</strong>.` };
+        : `Aucune variable hors base n'a un coefficient nul sur la ligne Z${ex.changed ? ' (hors jumelles x⁺/x⁻ d\'une même variable libre)' : ''} : la solution optimale est <strong>unique</strong>.` };
     }
 
     function buildSimplexTimeline(prob, conv) {
-      const { n, c } = prob;
+      const ex = expandVariables(prob);
+      const n = ex.n;
+      const c = ex.c;
       const isFr = conv === 'fr';
       const isMin = prob.sense === 'min';
-      const rows = normalizeConstraints(prob);
+      const rows = normalizeConstraints({ ...prob, A: ex.A });
       const twoPhase = rows.some(r => r.op !== 'le');
       const nameE = i => `e${subIndex(i + 1)}`;
       const nameA = i => `a${subIndex(i + 1)}`;
       const steps = [];
 
       // État mutable du calcul (jamais lu depuis un texte d'étape)
-      let cols = buildLayout(n, rows);
+      let cols = buildLayout(ex.names, rows);
       let phase = twoPhase ? 1 : 2;
       let iter = 0;
       let useBland = false;
@@ -2107,6 +2246,14 @@
         ? `<strong>Minimisation :</strong> le tableau est construit <strong>exactement comme pour une maximisation</strong> ; seul le critère d'entrée change. On cherche à faire <em>baisser</em> Z : on prend le coefficient de la ligne Z ${isFr ? '<strong>le plus négatif</strong> et on s\'arrête quand ils sont tous <strong>≥ 0</strong>' : '<strong>le plus positif</strong> et on s\'arrête quand ils sont tous <strong>≤ 0</strong>'}.`
         : null;
 
+      const varNote = ex.changed
+        ? `<strong>Variables de signe quelconque :</strong> le simplexe suppose toutes les variables <strong>≥ 0</strong>. ` + [
+            ex.substs.some(sb => sb.kind === 'free') ? `Une variable <strong>libre</strong> xⱼ s'écrit comme la différence de deux variables positives, <span class="mono">xⱼ = xⱼ⁺ − xⱼ⁻</span> : leurs colonnes sont <strong>opposées</strong>, et xⱼ⁺ et xⱼ⁻ ne sont jamais utiles en même temps (en base, une seule des deux est non nulle).` : '',
+            ex.substs.some(sb => sb.kind === 'neg') ? `Une variable <strong>négative</strong> (xⱼ ≤ 0) est remplacée par <span class="mono">xⱼ′ = −xⱼ ≥ 0</span> : cela revient à <strong>changer le signe de sa colonne</strong> (contraintes et objectif).` : '',
+            `À la fin, on <strong>revient aux variables d'origine</strong>.`
+          ].filter(Boolean).join(' ')
+        : null;
+
       push({
         iteration: 0,
         phaseLabel: twoPhase ? 'Initialisation • deux phases' : 'Initialisation',
@@ -2123,9 +2270,10 @@
           const objSentence = isFr
             ? `En <strong>convention francophone</strong>, la ligne <strong>Z</strong> contient directement les coefficients <strong>+cⱼ</strong> (${c.map(v => v.format()).join(', ')}) et s'annule à droite (Z = 0).`
             : `En <strong>convention anglo-saxonne</strong> (Z − c·x = 0), la ligne <strong>Z</strong> contient les opposés <strong>−cⱼ</strong> (${c.map(v => v.neg().format()).join(', ')}) et sa colonne <strong>b</strong> donne directement Z.`;
-          return `On transforme les contraintes en égalités en ajoutant ${kinds.join(', ')}.${flips} ${objSentence}`;
+          const substSentence = ex.changed ? ` Variables de signe quelconque : on pose ${ex.substs.map(sb => sb.html).join(' ; ')}.` : '';
+          return `${substSentence ? substSentence.trim() + ' ' : ''}On transforme les contraintes en égalités en ajoutant ${kinds.join(', ')}.${flips} ${objSentence}`;
         },
-        pedagogicalNote: joinNotes(minNote0, twoPhase
+        pedagogicalNote: joinNotes(minNote0, varNote, twoPhase
           ? `<strong>Pourquoi deux phases ?</strong> Une contrainte ≥ ou = n'offre pas de variable d'écart de coefficient +1 pour démarrer (le surplus vaut −1, une égalité n'a pas d'écart). On ajoute donc des variables <strong>artificielles</strong> aᵢ pour obtenir une base de départ. Elles ne font pas partie du vrai problème. <strong>Phase 1</strong> : on essaie de les annuler toutes ; si on y arrive, le problème est réalisable. <strong>Phase 2</strong> : on optimise Z à partir de la base trouvée.`
           : null),
         showStandardForm: true,
@@ -2330,7 +2478,7 @@
         basis = [...newBasis];
 
         // Fin d'itération (+ détection du cyclage)
-        const iterSol = extractSolution(table, basis, cols, conv);
+        const iterSol = extractSolution(table, basis, cols, conv, ex);
         let cycleNote = null;
         if (!useBland && visited.has(basisKey())) {
           useBland = true;
@@ -2387,8 +2535,8 @@
         // ================= Plus de variable entrante =======================
         if (pivotCol === -1) {
           if (phase === 2) {
-            const sol = extractSolution(table, basis, cols, conv);
-            sol.uniqueness = uniquenessMessage(table, basis, cols);
+            const sol = extractSolution(table, basis, cols, conv, ex);
+            sol.uniqueness = uniquenessMessage(table, basis, cols, ex);
             sol.slacks = rows.map((r, i) => (r.op === 'eq' ? null : { name: nameE(i), kind: r.op === 'le' ? 'écart' : 'surplus' })).filter(Boolean);
             const lastIter = iter;
             push({
@@ -2953,24 +3101,28 @@
           </div>`;
 
       if (step.isOptimal && step.solution) {
-        const { values, zVal, inBasis, uniqueness, slacks } = step.solution;
+        const { values, zVal, inBasis, uniqueness, slacks, decision } = step.solution;
         card.classList.remove('hidden', 'is-bad');
         card.classList.add('is-optimal');
 
         let decHtml = '';
-        for (let j = 0; j < n; j++) {
-          const name = `x${subIndex(j + 1)}`;
-          const inB = inBasis.has(name);
+        decision.forEach(d => {
+          const tag = d.dom === 'free' ? 'libre' : d.dom === 'neg' ? '≤ 0' : '';
+          const detail = d.dom === 'pos' ? ''
+            : d.dom === 'neg' ? `= −${d.comps[0].name} = −${fmtParen(d.comps[0].val)}`
+            : `= ${d.comps[0].name} − ${d.comps[1].name} = ${fmtParen(d.comps[0].val)} − ${fmtParen(d.comps[1].val)}`;
+          const inB = d.comps.some(cp => inBasis.has(cp.name));
           decHtml += `
             <div class="var-card">
               <div class="var-card-top">
-                <strong class="mono">${name}</strong>
+                <strong class="mono">${d.name}${tag ? ` <span style="font-weight:600; color:var(--text-light); font-size:11px;">(${tag})</span>` : ''}</strong>
                 <span class="basis-tag${inB ? ' in-basis' : ''}">${inB ? 'En base' : 'Hors base'}</span>
               </div>
-              <span class="var-card-val">${values[name].format()}</span>
+              <span class="var-card-val">${d.value.format()}</span>
+              ${detail ? `<span class="mono" style="font-size:11px; color:var(--text-light);">${detail}</span>` : ''}
             </div>
           `;
-        }
+        });
 
         let slackHtml = '';
         for (const s of slacks) {
@@ -2991,7 +3143,7 @@
           let lhs = ZERO;
           const parts = [];
           for (let j = 0; j < n; j++) {
-            const xv = values[`x${subIndex(j + 1)}`];
+            const xv = decision[j].value;
             lhs = lhs.add(A[i][j].mul(xv));
             parts.push(`${fmtParen(A[i][j])}×${fmtParen(xv)}`);
           }
@@ -3064,8 +3216,11 @@
           </p>
         `;
       } else if (step.iterSolution) {
-        const { values, zVal, objName } = step.iterSolution;
+        const { values, zVal, objName, decision } = step.iterSolution;
         card.classList.remove('hidden', 'is-optimal', 'is-bad');
+        const origPills = decision && decision.some(d => d.dom !== 'pos')
+          ? `<div style="margin-top:8px; font-size:12.5px; color:var(--text-muted);"><strong>Variables d'origine :</strong> ${decision.map(d => `<span class="z-badge">${d.name} = ${d.value.format()}</span>`).join(' ')}</div>`
+          : '';
         const pills = Object.entries(values)
           .map(([k, v]) => `<span class="z-badge">${k} = ${v.format()}</span>`)
           .join(' ');
@@ -3075,6 +3230,7 @@
             <span class="z-badge main">${objName} = ${zVal.format()}</span>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">${pills}</div>
+          ${origPills}
         `;
       } else {
         card.classList.add('hidden');

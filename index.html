@@ -425,15 +425,27 @@
     }
 
     .objective-row {
-      display: inline-flex;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px 8px;
       padding: 12px 14px;
       border-radius: var(--radius-md);
       background: var(--blue-bg);
       border: 1px solid var(--blue-border);
+      width: 100%;
+    }
+
+    /* Un terme « coefficient + variable » et le groupe « sens + second membre » ne se coupent jamais */
+    .term, .rhs-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       white-space: nowrap;
-      min-width: 100%;
+    }
+
+    .rhs-group {
+      margin-left: 2px;
     }
 
     .constraints-list {
@@ -443,15 +455,15 @@
     }
 
     .constraint-row {
-      display: inline-flex;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px 8px;
       padding: 10px 14px;
       border-radius: var(--radius-md);
       background: var(--bg-subtle);
       border: 1px solid var(--border);
-      white-space: nowrap;
-      min-width: 100%;
+      width: 100%;
     }
 
     .constraint-tag {
@@ -1388,6 +1400,11 @@
             <span class="preset-formula">Max Z = x₁ + x₂</span>
             <span class="preset-meta">x₁ + x₂ ≤ 2 et x₁ + x₂ ≥ 5 : la phase 1 le détecte</span>
           </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(6)">
+            <span class="preset-title">Exemple 7 — minimisation (deux ≥)</span>
+            <span class="preset-formula">Min Z = 2x₁ + 3x₂</span>
+            <span class="preset-meta">Optimum : x₁ = 3, x₂ = 1, Z* = 9</span>
+          </button>
         </div>
       </div>
 
@@ -1396,7 +1413,7 @@
         <div class="card-header">
           <div>
             <h2 class="section-title">Définir le programme linéaire</h2>
-            <p class="section-sub">Maximisation sous contraintes ≤, ≥ ou = (bᵢ de signe quelconque) avec xⱼ ≥ 0 — entiers, décimaux ou fractions acceptés. Les ≥ et = déclenchent la méthode des deux phases.</p>
+            <p class="section-sub">Maximisation ou minimisation sous contraintes ≤, ≥ ou = (bᵢ de signe quelconque) avec xⱼ ≥ 0 — entiers, décimaux ou fractions acceptés. Les ≥ et = déclenchent la méthode des deux phases.</p>
           </div>
           <div class="dim-selectors">
             <label>
@@ -1422,7 +1439,7 @@
 
         <!-- Fonction objectif -->
         <div class="form-block">
-          <label class="form-label form-label-accent">Fonction objectif (Maximiser Z)</label>
+          <label class="form-label form-label-accent">Fonction objectif (maximiser ou minimiser Z)</label>
           <div class="input-scroll">
             <div id="objectiveContainer" class="objective-row"></div>
           </div>
@@ -1707,6 +1724,14 @@
         ops: ['le', 'ge'],
         b: ['2', '5'],
       },
+      {
+        // Minimisation avec deux contraintes ≥ (type « régime » / coût minimal)
+        n: 2, m: 3, sense: 'min',
+        c: ['2', '3'],
+        A: [['1', '1'], ['1', '3'], ['1', '0']],
+        ops: ['ge', 'ge', 'le'],
+        b: ['4', '6', '3'],
+      },
     ];
 
 
@@ -1744,6 +1769,7 @@
             <li><strong>Variable entrante</strong> : plus grand coefficient strictement positif (<span class="mono">&gt; 0</span>) sur la ligne Z.</li>
             <li><strong>Critère d'arrêt</strong> : solution optimale lorsque tous les coefficients de la ligne Z sont <span class="mono">≤ 0</span>.</li>
             <li>La cellule <span class="mono">b</span> de la ligne Z donne <span class="mono">−Z</span> (avec un badge vert <span class="mono">Z = ...</span> affiché juste en dessous).</li>
+            <li><strong>Minimisation</strong> : même tableau, critère inversé — variable entrante = coefficient <strong>le plus négatif</strong> de la ligne Z ; arrêt quand tous sont <span class="mono">≥ 0</span>.</li>
             <li>Contraintes <span class="mono">≥</span> ou <span class="mono">=</span> (ou second membre négatif) : <strong>méthode des deux phases</strong>, avec une ligne auxiliaire <span class="mono">W = −Σ artificielles</span>, lue avec la <strong>même convention de signe</strong> que la ligne Z.</li>
           </ul>
         `;
@@ -1755,6 +1781,7 @@
             <li><strong>Variable entrante</strong> : coefficient strictement négatif le plus petit (<span class="mono">&lt; 0</span>) sur la ligne Z.</li>
             <li><strong>Critère d'arrêt</strong> : solution optimale lorsque tous les coefficients de la ligne Z sont <span class="mono">≥ 0</span>.</li>
             <li>La cellule <span class="mono">b</span> de la ligne Z donne directement la valeur actuelle de <span class="mono">Z</span>.</li>
+            <li><strong>Minimisation</strong> : même tableau, critère inversé — variable entrante = coefficient <strong>le plus positif</strong> de la ligne Z ; arrêt quand tous sont <span class="mono">≤ 0</span>.</li>
             <li>Contraintes <span class="mono">≥</span> ou <span class="mono">=</span> (ou second membre négatif) : <strong>méthode des deux phases</strong>, avec une ligne auxiliaire <span class="mono">W = −Σ artificielles</span>, lue avec la <strong>même convention de signe</strong> que la ligne Z.</li>
           </ul>
         `;
@@ -1771,12 +1798,17 @@
         document.querySelectorAll('.coeff-input, .op-select').forEach(el => { typed[el.id] = el.value; });
       }
 
-      let objHtml = `<span class="mono" style="font-weight:800; color:var(--blue); margin-right:4px;">Max Z =</span>`;
+      const sense = (values && values.sense) || 'max';
+      let objHtml = `<select id="sense" class="op-select sense-select" aria-label="Sens de l'optimisation">`
+        + `<option value="max"${sense === 'max' ? ' selected' : ''}>Max</option>`
+        + `<option value="min"${sense === 'min' ? ' selected' : ''}>Min</option></select>`
+        + `<span class="mono" style="font-weight:800; color:var(--blue); margin-right:4px;">Z =</span>`;
       for (let j = 0; j < n; j++) {
         const val = values ? values.c[j] : (j === 0 ? '40' : '30');
+        objHtml += `<span class="term">`;
         if (j > 0) objHtml += `<span class="op-label">+</span>`;
         objHtml += `<input type="text" id="c_${j}" value="${val}" class="coeff-input" aria-label="Coefficient c${j + 1}" />`;
-        objHtml += `<span class="var-label">x${subIndex(j + 1)}</span>`;
+        objHtml += `<span class="var-label">x${subIndex(j + 1)}</span></span>`;
       }
       objContainer.innerHTML = objHtml;
 
@@ -1786,18 +1818,19 @@
         rowHtml += `<span class="constraint-tag">C${i + 1}</span>`;
         for (let j = 0; j < n; j++) {
           const val = values ? values.A[i][j] : '1';
+          rowHtml += `<span class="term">`;
           if (j > 0) rowHtml += `<span class="op-label">+</span>`;
           rowHtml += `<input type="text" id="a_${i}_${j}" value="${val}" class="coeff-input" aria-label="Coefficient a${i + 1},${j + 1}" />`;
-          rowHtml += `<span class="var-label">x${subIndex(j + 1)}</span>`;
+          rowHtml += `<span class="var-label">x${subIndex(j + 1)}</span></span>`;
         }
         const opVal = (values && values.ops && values.ops[i]) || 'le';
         const bVal = values ? values.b[i] : '100';
-        rowHtml += `<select id="op_${i}" class="op-select" aria-label="Sens de la contrainte C${i + 1}">`;
+        rowHtml += `<span class="rhs-group"><select id="op_${i}" class="op-select" aria-label="Sens de la contrainte C${i + 1}">`;
         for (const [key, symbol] of Object.entries(OP_SYMBOL)) {
           rowHtml += `<option value="${key}"${key === opVal ? ' selected' : ''}>${symbol}</option>`;
         }
         rowHtml += `</select>`;
-        rowHtml += `<input type="text" id="b_${i}" value="${bVal}" class="coeff-input rhs-input" aria-label="Second membre b${i + 1}" />`;
+        rowHtml += `<input type="text" id="b_${i}" value="${bVal}" class="coeff-input rhs-input" aria-label="Second membre b${i + 1}" /></span>`;
         rowHtml += `</div>`;
         consHtml += rowHtml;
       }
@@ -1845,7 +1878,8 @@
         b.push(readField(`b_${i}`, `Second membre b${subIndex(i + 1)}`));
         ops.push(document.getElementById(`op_${i}`).value);
       }
-      return { n, m, c, A, b, ops };
+      const sense = document.getElementById('sense').value;
+      return { n, m, c, A, b, ops, sense };
     }
 
 
@@ -1923,6 +1957,7 @@
       const twoPhase = rows.some(r => r.op !== 'le');
       const xNames = Array.from({ length: n }, (_, j) => `x${subIndex(j + 1)}`);
       const lines = [];
+      lines.push(`<div><strong>Problème :</strong> ${prob.sense === 'min' ? 'minimiser' : 'maximiser'} Z = ${linearExpr(c, xNames)}</div>`);
 
       if (conv === 'fr') {
         lines.push(`<div><strong style="color:var(--blue);">Objectif (convention francophone) :</strong> ${linearExpr(c, xNames)} − Z = 0</div>`);
@@ -2025,6 +2060,7 @@
     function buildSimplexTimeline(prob, conv) {
       const { n, c } = prob;
       const isFr = conv === 'fr';
+      const isMin = prob.sense === 'min';
       const rows = normalizeConstraints(prob);
       const twoPhase = rows.some(r => r.op !== 'le');
       const nameE = i => `e${subIndex(i + 1)}`;
@@ -2066,7 +2102,10 @@
       const nGe = rows.filter(r => r.op === 'ge').length;
       const nEq = rows.filter(r => r.op === 'eq').length;
       const anyFlip = rows.some(r => r.flipped);
-      const slackNames = rows.map((r, i) => (r.op !== 'eq' ? nameE(i) : null)).filter(Boolean);
+      const joinNotes = (...a) => a.filter(Boolean).join('<br>') || null;
+      const minNote0 = isMin
+        ? `<strong>Minimisation :</strong> le tableau est construit <strong>exactement comme pour une maximisation</strong> ; seul le critère d'entrée change. On cherche à faire <em>baisser</em> Z : on prend le coefficient de la ligne Z ${isFr ? '<strong>le plus négatif</strong> et on s\'arrête quand ils sont tous <strong>≥ 0</strong>' : '<strong>le plus positif</strong> et on s\'arrête quand ils sont tous <strong>≤ 0</strong>'}.`
+        : null;
 
       push({
         iteration: 0,
@@ -2086,9 +2125,9 @@
             : `En <strong>convention anglo-saxonne</strong> (Z − c·x = 0), la ligne <strong>Z</strong> contient les opposés <strong>−cⱼ</strong> (${c.map(v => v.neg().format()).join(', ')}) et sa colonne <strong>b</strong> donne directement Z.`;
           return `On transforme les contraintes en égalités en ajoutant ${kinds.join(', ')}.${flips} ${objSentence}`;
         },
-        pedagogicalNote: twoPhase
+        pedagogicalNote: joinNotes(minNote0, twoPhase
           ? `<strong>Pourquoi deux phases ?</strong> Une contrainte ≥ ou = n'offre pas de variable d'écart de coefficient +1 pour démarrer (le surplus vaut −1, une égalité n'a pas d'écart). On ajoute donc des variables <strong>artificielles</strong> aᵢ pour obtenir une base de départ. Elles ne font pas partie du vrai problème. <strong>Phase 1</strong> : on essaie de les annuler toutes ; si on y arrive, le problème est réalisable. <strong>Phase 2</strong> : on optimise Z à partir de la base trouvée.`
-          : null,
+          : null),
         showStandardForm: true,
         showOldTable: false,
         showRatio: false,
@@ -2329,6 +2368,10 @@
         const objName = basis[objIdx];
         const rhs = cols.length - 1;
         const T = tag();
+        // Faut-il chercher un coefficient POSITIF sur la ligne objectif ?
+        //   maximisation : convention francophone → positif, anglo-saxonne → négatif
+        //   minimisation : critère inversé (sur la ligne Z uniquement)
+        const seekPos = objName === 'W' ? isFr : (isMin ? !isFr : isFr);
 
         // ----- Choix de la variable entrante (jamais une artificielle) -----
         let pivotCol = -1;
@@ -2336,8 +2379,8 @@
         for (let j = 0; j < rhs; j++) {
           if (isArtificial(cols[j])) continue;
           const val = table[objIdx][j];
-          const improves = isFr ? val.isPos() : val.isNeg();
-          const better = pivotCol === -1 || (!useBland && (isFr ? val.cmp(bestCoeff) > 0 : val.cmp(bestCoeff) < 0));
+          const improves = seekPos ? val.isPos() : val.isNeg();
+          const better = pivotCol === -1 || (!useBland && (seekPos ? val.cmp(bestCoeff) > 0 : val.cmp(bestCoeff) < 0));
           if (improves && better) { bestCoeff = val; pivotCol = j; }
         }
 
@@ -2356,9 +2399,7 @@
               iterGroupId: `iter${lastIter + 1}`,
               title: "Critère d'arrêt vérifié — Solution Optimale atteinte !",
               pedagogicalNote: sol.uniqueness.text,
-              description: () => isFr
-                ? `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≤ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`
-                : `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>≥ 0</strong>. Aucune variable ne peut plus augmenter Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`,
+              description: () => `Tous les coefficients de la ligne <strong>Z</strong> (hors colonne <strong>b</strong>) sont <strong>${seekPos ? '≤ 0' : '≥ 0'}</strong>. Aucune variable ne peut plus ${isMin ? 'diminuer' : 'augmenter'} Z : la solution optimale est atteinte avec <strong>Z* = ${sol.zVal.format()}</strong>.`,
               showOldTable: false,
               showRatio: false,
               mainTable: cloneMatrix(table),
@@ -2536,6 +2577,10 @@
           notesA.push(`<strong>Phase 1</strong> : on lit la ligne <strong>W</strong>. Les colonnes artificielles ne sont jamais candidates : une fois sorties de la base, elles n'y reviennent pas.`);
         }
 
+        if (phase === 2 && isMin) {
+          notesA.push(`<strong>Minimisation :</strong> on veut faire <em>baisser</em> Z, donc on prend ${isFr ? 'le coefficient le plus <strong>négatif</strong>' : 'le coefficient le plus <strong>positif</strong>'} de la ligne Z (la variable qui fait diminuer Z le plus vite par unité).`);
+        }
+
         push({
           iteration: k,
           phaseLabel: `${T}Sous-étape A • Variable entrante`,
@@ -2545,8 +2590,8 @@
           title: `Choix de la variable entrante : ${enteringVar}`,
           pedagogicalNote: notesA.length ? notesA.join('<br>') : null,
           description: () => blandNow
-            ? `Sur la ligne <strong>${objName}</strong>, la première colonne de coefficient strictement ${isFr ? 'positif' : 'négatif'} est <strong>${enteringVar}</strong> (<strong class="mono">${bestC.format()}</strong>). La variable <strong>${enteringVar}</strong> entre donc en base.`
-            : isFr
+            ? `Sur la ligne <strong>${objName}</strong>, la première colonne de coefficient strictement ${seekPos ? 'positif' : 'négatif'} est <strong>${enteringVar}</strong> (<strong class="mono">${bestC.format()}</strong>). La variable <strong>${enteringVar}</strong> entre donc en base.`
+            : seekPos
               ? `Sur la ligne <strong>${objName}</strong>, le plus grand coefficient strictement positif est <strong class="mono" style="color:var(--blue);">${bestC.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`
               : `Sur la ligne <strong>${objName}</strong>, le coefficient strictement négatif le plus petit est <strong class="mono" style="color:var(--blue);">${bestC.format()}</strong> dans la colonne <strong>${enteringVar}</strong>. La variable <strong>${enteringVar}</strong> entre donc en base (colonne pivot).`,
           showOldTable: false,
@@ -2633,7 +2678,7 @@
             lineGroupId: `iter${k}_unbounded`,
             iterGroupId,
             title: 'Problème non borné détecté !',
-            description: () => `Dans les lignes de contraintes, tous les coefficients de la colonne pivot <strong>${enteringVar}</strong> sont ≤ 0 : aucune contrainte ne limite l'augmentation de <strong>${enteringVar}</strong>. Z peut donc croître indéfiniment : le programme n'admet <strong>pas de maximum fini</strong>.`,
+            description: () => `Dans les lignes de contraintes, tous les coefficients de la colonne pivot <strong>${enteringVar}</strong> sont ≤ 0 : aucune contrainte ne limite l'augmentation de <strong>${enteringVar}</strong>. Z peut donc ${isMin ? 'décroître' : 'croître'} indéfiniment : le programme n'admet <strong>pas de ${isMin ? 'minimum' : 'maximum'} fini</strong>.`,
             pedagogicalNote: twoPhase ? `Le problème est bien <strong>réalisable</strong> (la phase 1 a réussi) : il est seulement <strong>non borné</strong>. Ce sont deux situations différentes.` : null,
             showOldTable: false,
             showRatio: true,
@@ -2892,6 +2937,7 @@
 
     function renderSolutionSummary(step) {
       const { n, m, A, b, ops } = currentProblem;
+      const isMin = currentProblem.sense === 'min';
       const card = document.getElementById('summaryCard');
       const content = document.getElementById('summaryContent');
       const bigLine = (label, title, boxLabel, boxVal, bad) => `
@@ -2966,7 +3012,7 @@
         }
 
         content.innerHTML = `
-          ${bigLine('Résultat Final', uniqueness.multiple ? 'Une solution optimale (parmi une infinité)' : 'Solution Optimale Trouvée', 'Maximum', `Z* = ${zVal.format()}`, false)}
+          ${bigLine('Résultat Final', uniqueness.multiple ? 'Une solution optimale (parmi une infinité)' : 'Solution Optimale Trouvée', isMin ? 'Minimum' : 'Maximum', `Z* = ${zVal.format()}`, false)}
 
           <div style="margin-top:16px;">
             <div style="font-size:12px; font-weight:700; color:var(--text-light); text-transform:uppercase;">Variables de décision</div>
@@ -3012,9 +3058,9 @@
         card.classList.remove('hidden', 'is-optimal');
         card.classList.add('is-bad');
         content.innerHTML = `
-          ${bigLine('Résultat Final', 'Problème non borné', 'Maximum', 'Z → +∞', true)}
+          ${bigLine('Résultat Final', 'Problème non borné', isMin ? 'Minimum' : 'Maximum', isMin ? 'Z → −∞' : 'Z → +∞', true)}
           <p style="margin:14px 0 0; font-size:13.5px; color:var(--text-muted);">
-            Le problème est réalisable, mais la variable <strong class="mono">${step.unboundedVar}</strong> peut augmenter sans limite en améliorant Z : il n'y a <strong>pas de maximum fini</strong>.
+            Le problème est réalisable, mais la variable <strong class="mono">${step.unboundedVar}</strong> peut augmenter sans limite en améliorant Z : il n'y a <strong>pas de ${isMin ? 'minimum' : 'maximum'} fini</strong>.
           </p>
         `;
       } else if (step.iterSolution) {

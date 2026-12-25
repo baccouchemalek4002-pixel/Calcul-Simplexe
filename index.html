@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simplexe Pas à Pas — Résolution Interactive</title>
+  <title>Simplexe Pas à Pas — Recherche opérationnelle interactive</title>
   <style>
     /* =====================================================================
        VARIABLES & RESET — 100% AUTONOME (ZÉRO DÉPENDANCE EXTERNE)
@@ -1381,6 +1381,104 @@
       border-top: 1px solid var(--border);
       background: var(--bg-card);
     }
+
+    /* =====================================================================
+       ONGLETS, MODULES DE GRAPHES, GUIDE
+       ===================================================================== */
+    .module-tabs { border-top: 1px solid var(--border); }
+    .module-tabs > div { max-width: 1440px; margin: 0 auto; padding: 0 12px; display: flex; gap: 2px; overflow-x: auto; }
+    .module-tabs button { border: none; background: none; font: 600 14px var(--font-sans); color: var(--text-muted); padding: 11px 12px 9px; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+    .module-tabs button:hover { color: var(--text-main); }
+    .module-tabs button.active { color: var(--blue); border-bottom-color: var(--blue); }
+    button:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .segmented button:disabled { opacity: .45; cursor: not-allowed; }
+    .segmented { max-width: 100%; overflow-x: auto; }
+    .tables-toolbar > div { max-width: 100%; }
+    #lpTableTools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    #lpViewNote { font-size: 12.5px; color: var(--text-light); }
+    .fold { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); padding: 0 14px; }
+    .fold summary { cursor: pointer; font-size: 13.5px; font-weight: 700; padding: 11px 0; }
+    .fold[open] { padding-bottom: 12px; }
+    .graph-mount + .graph-legend + .fold, .standard-form-box + .fold { margin-top: 12px; }
+    .res-p { margin: 10px 0 0; font-size: 13.5px; color: var(--text-muted); }
+
+    .g-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    @media (min-width: 860px) { .g-setup { grid-template-columns: minmax(300px, 5fr) minmax(0, 6fr); } }
+    .g-edit { border-collapse: collapse; }
+    .g-edit th { font-size: 12px; font-weight: 700; color: var(--text-muted); text-align: left; padding: 0 6px 4px 0; white-space: nowrap; }
+    .g-edit td { padding: 0 6px 6px 0; }
+    .g-num { font: 600 12px var(--font-mono); color: var(--text-light); text-align: right; min-width: 20px; }
+    .coeff-input.g-w { width: 124px; text-align: left; }
+    .coeff-input::placeholder { color: #a3b1c4; font-weight: 400; }
+    .g-del { border: none; background: none; color: var(--text-light); cursor: pointer; font-size: 13px; padding: 6px 8px; border-radius: 6px; }
+    .g-del:hover { color: var(--rose); background: var(--rose-bg); }
+    .g-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+    .g-paste summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--blue); margin-bottom: 8px; }
+    .g-area { width: 100%; font: 13px var(--font-mono); padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: 8px; margin-bottom: 8px; resize: vertical; color: var(--text-main); }
+    .g-prev-cap { font-size: 12.5px; color: var(--text-light); margin-bottom: 6px; }
+    .g-hint { margin-top: 8px; font-size: 13px; color: var(--text-muted); min-height: 20px; }
+    .g-hint.bad { color: var(--rose); font-weight: 600; }
+    .g-opts { margin-top: 16px; }
+    .g-opts:empty { display: none; }
+    .net-mount { width: 100%; }
+    .net-svg { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 12px; background: #fff; user-select: none; -webkit-user-select: none; }
+    .net-node { cursor: grab; touch-action: none; }
+    .net-node:active { cursor: grabbing; }
+    .net-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--text-muted); }
+    .lg { display: inline-flex; align-items: center; gap: 6px; }
+    .g-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .g-view .section-title { margin-bottom: 10px; }
+    @media (min-width: 1080px) { .g-view.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+    .g-view:not(.two) .net-mount { max-width: 900px; margin: 0 auto; }
+    .g-formula { text-align: left; font-size: 13px; line-height: 1.7; }
+
+    .g-table { border-collapse: collapse; font: 13.5px var(--font-mono); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .g-table th, .g-table td { border: 1px solid var(--border); padding: 8px 11px; text-align: center; white-space: nowrap; }
+    .g-table thead th { background: var(--bg-subtle); color: var(--text-muted); font-weight: 700; border-bottom: 2px solid var(--border-strong); }
+    .g-table .g-first { text-align: left; }
+    .g-table td.g-left { text-align: left; }
+    .g-table .hl-g { background: #dcfce7; color: var(--green-text); font-weight: 800; }
+    .g-table .hl-o { background: #ffedd5; color: var(--orange-text); font-weight: 700; }
+    .g-table .hl-r { background: #fee2e2; color: var(--rose-text); font-weight: 700; }
+    .g-table .g-fix { background: var(--bg-subtle); color: var(--text-muted); font-family: var(--font-sans); font-weight: 700; }
+    .g-table .g-mute { color: #cbd5e1; }
+    .g-table .g-sat, .g-sat-key { text-decoration: underline; text-decoration-color: var(--rose); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    .g-pred { color: var(--text-light); font-size: 12px; }
+    .table-scroll + .table-scroll, .g-foot + .table-scroll { margin-top: 14px; }
+    .g-foot { font-size: 12.5px; color: var(--text-light); margin-top: 6px; }
+    .g-kicker { font-size: 12px; font-weight: 700; color: var(--green); }
+    .is-bad .g-kicker { color: var(--rose); }
+    .z-star-val { overflow-wrap: anywhere; }
+    .g-whatif { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .g-whatif h4 { margin: 0 0 10px; font-size: 14px; }
+
+    .redac { margin-top: 18px; border: 1px solid var(--violet-border); border-radius: var(--radius-md); background: var(--violet-bg); padding: 12px 16px 14px; }
+    .redac-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--violet-text); }
+    .redac-head .btn { padding: 5px 10px; background: #fff; }
+    .redac-body { margin-top: 6px; font-size: 14.5px; line-height: 1.65; color: var(--text-main); overflow-wrap: anywhere; }
+    .mtx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 14px; }
+    .mtx { border-collapse: collapse; font: 13px var(--font-mono); border-left: 2px solid var(--text-main); border-right: 2px solid var(--text-main); border-radius: 5px; }
+    .mtx td { padding: 3px 9px; text-align: right; }
+
+    .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 1120px; margin: 0 auto; }
+    .guide-toc { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; }
+    .guide-toc strong { width: 100%; }
+    .guide-toc a { color: var(--blue); text-decoration: none; padding: 3px 0; }
+    .guide-toc a:hover { text-decoration: underline; }
+    @media (min-width: 960px) { .guide { grid-template-columns: 220px minmax(0, 1fr); align-items: start; } .guide-toc { position: sticky; top: 12px; flex-direction: column; } }
+    .guide-body { display: flex; flex-direction: column; gap: 16px; }
+    .guide-body section { scroll-margin-top: 12px; font-size: 14.5px; line-height: 1.65; }
+    .guide-body h2 { margin: 0 0 10px; font-size: 19px; }
+    .guide-body h3 { margin: 20px 0 6px; font-size: 15px; }
+    .guide-body ol, .guide-body ul { margin: 0 0 12px; padding-left: 22px; }
+    .guide-body li { margin-bottom: 5px; }
+    .guide-body p { margin: 10px 0; }
+    .guide-body code { font: 13px var(--font-mono); background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px; }
+    .guide-body .btn { padding: 4px 10px; }
+    .g-doc { width: 100%; font-family: var(--font-sans); }
+    .g-doc th, .g-doc td { text-align: left; white-space: normal; }
+    .g-tip { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text); border-radius: 10px; padding: 9px 13px; font-size: 13.5px; }
+    @media print { #printArea h2 { break-after: avoid; } .redac-copy, .g-whatif { display: none !important; } .g-table { font-size: 10px; } .g-table th, .g-table td { padding: 3px 5px; } #printArea .redac { break-inside: avoid; } }
   </style>
 </head>
 <body>
@@ -1394,24 +1492,31 @@
         <div class="brand-icon">Σ</div>
         <div>
           <h1 class="brand-title">Simplexe Pas à Pas</h1>
-          <p class="brand-subtitle">Résolution exacte étape par étape, ligne par ligne et colonne par colonne</p>
+          <p class="brand-subtitle">Simplexe, plus court chemin, planification et flot maximal, étape par étape</p>
         </div>
       </div>
 
       <div class="header-controls">
         <!-- Sélecteur de convention -->
-        <div class="segmented" role="group" aria-label="Convention du tableau">
+        <div id="convGroup" class="segmented" role="group" aria-label="Convention du tableau">
           <button id="btnConvFr" type="button" class="active">Francophone (+c / cⱼ − zⱼ)</button>
           <button id="btnConvEn" type="button">Anglo-saxonne (Z − c·x = 0)</button>
         </div>
 
         <!-- Sélecteur Fractions / Décimaux -->
-        <div class="segmented" role="group" aria-label="Format numérique">
+        <div id="modeGroup" class="segmented" role="group" aria-label="Format numérique">
           <button id="btnModeFrac" type="button" class="active">Fractions</button>
           <button id="btnModeDec" type="button">Décimaux</button>
         </div>
       </div>
     </div>
+    <nav class="module-tabs" aria-label="Sections"><div>
+      <button type="button" data-mod="lp" class="active" aria-current="page">Programme linéaire</button>
+      <button type="button" data-mod="path">Plus court chemin</button>
+      <button type="button" data-mod="plan">Planification</button>
+      <button type="button" data-mod="flow">Flot maximal</button>
+      <button type="button" data-mod="guide">Guide</button>
+    </div></nav>
   </header>
 
   <!-- ===================================================================== -->
@@ -1425,6 +1530,7 @@
       <button type="button" onclick="hideError()" aria-label="Fermer">✕</button>
     </div>
 
+    <div id="mod-lp">
     <!-- =================================================================== -->
     <!-- VUE 1 : SAISIE DU PROBLÈME                                          -->
     <!-- =================================================================== -->
@@ -1496,6 +1602,21 @@
             <span class="preset-formula">Min Z = 2x₁ − x₂ &nbsp;(x₂ ≤ 0)</span>
             <span class="preset-meta">x₂ = −x₂′ • Optimum : x₁ = 1, x₂ = −2, Z* = 4</span>
           </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(11)">
+            <span class="preset-title">Exemple 12 — portes et fenêtres (résumé)</span>
+            <span class="preset-formula">Max Z = 3x₁ + 5x₂</span>
+            <span class="preset-meta">Optimum unique : x = (2 ; 6), Z* = 36, dual (0 ; 3/2 ; 1)</span>
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(12)">
+            <span class="preset-title">Exemple 13 — infinité d'optima (résumé)</span>
+            <span class="preset-formula">Max Z = 3x₁ + 2x₂</span>
+            <span class="preset-meta">Tout un segment est optimal, Z* = 120</span>
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(13)">
+            <span class="preset-title">Exemple 14 — non borné (résumé)</span>
+            <span class="preset-formula">Max Z = x₁ + x₂</span>
+            <span class="preset-meta">Une seule contrainte : x₁ − x₂ ≤ 2</span>
+          </button>
         </div>
       </div>
 
@@ -1519,6 +1640,7 @@
             <label>
               Contraintes :
               <select id="selectCons">
+                <option value="1">1</option>
                 <option value="2">2</option>
                 <option value="3" selected>3</option>
                 <option value="4">4</option>
@@ -1651,6 +1773,7 @@
       <div id="standardFormCard" class="card hidden">
         <h3 class="section-title" style="margin-bottom: 10px;">Mise sous forme standard (variables d'écart)</h3>
         <div id="standardFormContent" class="standard-form-box"></div>
+        <details id="lpDual" class="fold"><summary>Programme dual de ce problème</summary><div></div></details>
       </div>
 
       <!-- Mode entraînement -->
@@ -1658,6 +1781,15 @@
 
       <!-- Barre d'options des tableaux -->
       <div class="tables-toolbar">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+          <div id="lpViewSeg" class="segmented" role="group" aria-label="Affichage">
+            <button type="button" data-view="both" class="active">Tableau + graphique</button>
+            <button type="button" data-view="table">Tableau seul</button>
+            <button type="button" data-view="graph">Graphique seul</button>
+          </div>
+          <span id="lpViewNote" class="hidden">Le graphique n'existe que pour deux variables.</span>
+        </div>
+        <div id="lpTableTools">
         <label class="checkbox-label">
           <input id="chkShowZCol" type="checkbox" />
           <span>Afficher la colonne Z</span>
@@ -1666,6 +1798,7 @@
         <button id="btnToggleLayout" type="button" class="btn btn-subtle hidden">
           Disposition : Auto (côte à côte ≥ 1280px)
         </button>
+        </div>
       </div>
 
       <!-- Zone des tableaux -->
@@ -1702,13 +1835,15 @@
             <h3 class="section-title" style="margin-bottom:2px;">Représentation graphique</h3>
             <p class="section-sub">Le simplexe se déplace de sommet en sommet de la région admissible.</p>
           </div>
-          <label class="checkbox-label"><input id="chkShowGraph" type="checkbox" checked /><span>Afficher</span></label>
         </div>
         <div id="graphBody">
           <div id="graphMount" class="graph-mount"></div>
           <div id="graphLegend" class="graph-legend"></div>
+          <details id="lpVerts" class="fold"><summary>Résolution graphique : tableau des sommets et conclusion</summary><div></div></details>
         </div>
       </div>
+
+      <details id="lpMatrix" class="fold hidden"><summary>Méthode matricielle pour cette base (B⁻¹, x_B, yᵀ, γ)</summary><div class="mat-body table-scroll"></div></details>
 
       <!-- Récapitulatif / Solution optimale -->
       <div id="summaryCard" class="card summary-card hidden">
@@ -1716,6 +1851,236 @@
       </div>
 
     </section>
+    </div>
+
+    <div id="mod-path" class="hidden"></div>
+    <div id="mod-plan" class="hidden"></div>
+    <div id="mod-flow" class="hidden"></div>
+    <div id="mod-guide" class="hidden">
+    <div class="guide">
+      <nav class="guide-toc card" aria-label="Sommaire du guide">
+        <strong>Sommaire</strong>
+        <a href="#g-app">Utiliser l'application</a>
+        <a href="#g-choix">Quelle méthode choisir ?</a>
+        <a href="#g-modele">Modéliser</a>
+        <a href="#g-graph">Résolution graphique</a>
+        <a href="#g-simplexe">Simplexe</a>
+        <a href="#g-phases">Deux phases</a>
+        <a href="#g-dual">Dualité</a>
+        <a href="#g-chemin">Plus court chemin</a>
+        <a href="#g-plan">Planification</a>
+        <a href="#g-flot">Flot maximal</a>
+        <a href="#g-conclure">Conclure et prouver</a>
+        <a href="#g-pieges">Pièges</a>
+      </nav>
+      <div class="guide-body">
+
+        <section class="card" id="g-app"><h2>Utiliser l'application</h2>
+          <ol>
+            <li><strong>Choisissez un onglet</strong> en haut : programme linéaire, plus court chemin, planification ou flot maximal.</li>
+            <li><strong>Chargez un exemple</strong> ou saisissez votre énoncé. Les nombres peuvent être entiers, décimaux ou en fractions (<code>3/2</code>). Dans les onglets de graphes, « Coller l'énoncé d'un coup » accepte par exemple <code>(1, 2):4, (1, 3):1</code>, <code>SA:3, SB:2</code> ou <code>D (2 ; A et B)</code>.</li>
+            <li><strong>Lancez la résolution</strong>, puis avancez avec « Suivant », les flèches <kbd>←</kbd> <kbd>→</kbd> ou <kbd>Espace</kbd>. « Sauter » passe tout un bloc de calculs.</li>
+            <li><strong>Choisissez l'affichage</strong> : tableau et graphique, tableau seul ou graphique seul. Pour un programme linéaire, le graphique demande exactement deux variables.</li>
+            <li><strong>Déplacez les sommets</strong> d'un graphe à la souris ou au doigt si le dessin ne vous convient pas.</li>
+            <li><strong>À la dernière étape</strong>, une rédaction modèle est prête à copier. « Exporter / PDF » ouvre l'impression : choisissez « Enregistrer en PDF ».</li>
+          </ol>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>Pour réviser</th><th>Où le trouver</th></tr></thead><tbody>
+            <tr><td>Prédire la variable entrante et la sortante</td><td>Programme linéaire, bouton « 🎓 Entraînement »</td></tr>
+            <tr><td>Tableau des sommets et valeur de Z</td><td>Sous le graphique, « Résolution graphique : tableau des sommets »</td></tr>
+            <tr><td>B<sup>−1</sup>, x<sub>B</sub>, y<sup>T</sup>, γ<sub>j</sub></td><td>« Méthode matricielle », aux étapes de choix de la variable entrante et à l'optimum</td></tr>
+            <tr><td>Programme dual</td><td>Première étape, sous la forme standard ; ses valeurs optimales sont à la dernière étape</td></tr>
+            <tr><td>Raccourcir ou allonger une tâche</td><td>Planification, dernière étape, « Et si une seule tâche change ? »</td></tr>
+          </tbody></table></div>
+          <p class="g-tip">La convention « Francophone (+c) » est celle du résumé : la ligne Z du tableau est sa ligne γ, et la case en bas à droite vaut −z. En phase 1, l'application maximise W = −Σ artificielles, ce qui revient à minimiser w = Σ S<sub>i</sub>.</p>
+        </section>
+
+        <section class="card" id="g-choix"><h2>Quelle méthode choisir ?</h2>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>Situation</th><th>Méthode</th><th></th></tr></thead><tbody>
+            <tr><td>Programme linéaire à 2 variables</td><td>Résolution graphique, ou simplexe</td><td><button class="btn btn-subtle" data-try="lp:11">Essayer</button></td></tr>
+            <tr><td>Contraintes ≤ et seconds membres ≥ 0</td><td>Simplexe à partir de l'origine</td><td><button class="btn btn-subtle" data-try="lp:0">Essayer</button></td></tr>
+            <tr><td>Au moins une contrainte ≥ ou =</td><td>Simplexe en deux phases</td><td><button class="btn btn-subtle" data-try="lp:6">Essayer</button></td></tr>
+            <tr><td>Variables entières</td><td>Séparation et évaluation (branch &amp; bound)</td><td><button class="btn btn-subtle" data-try="lp:10">Essayer</button></td></tr>
+            <tr><td>Plus court chemin, graphe sans circuit</td><td>Méthode des rangs (longueurs quelconques)</td><td><button class="btn btn-subtle" data-try="path:3">Essayer</button></td></tr>
+            <tr><td>Plus court chemin, longueurs ≥ 0</td><td>Dijkstra</td><td><button class="btn btn-subtle" data-try="path:0">Essayer</button></td></tr>
+            <tr><td>Plus court chemin, circuit et longueur négative</td><td>Bellman-Ford</td><td><button class="btn btn-subtle" data-try="path:1">Essayer</button></td></tr>
+            <tr><td>Durée d'un projet avec antériorités</td><td>Plus long chemin par les rangs, dates et marges</td><td><button class="btn btn-subtle" data-try="plan:0">Essayer</button></td></tr>
+            <tr><td>Quantité maximale à faire circuler</td><td>Ford-Fulkerson avec marquage</td><td><button class="btn btn-subtle" data-try="flow:0">Essayer</button></td></tr>
+          </tbody></table></div>
+          <p>Une méthode <strong>exacte</strong> garantit l'optimum. Une <strong>heuristique</strong> donne une bonne solution sans cette garantie. La démarche complète va de la détection du problème à la collecte des données, la modélisation, la résolution, la validation, puis la mise en œuvre.</p>
+        </section>
+
+        <section class="card" id="g-modele"><h2>Modéliser un programme linéaire</h2>
+          <p>Écrivez toujours quatre blocs : <strong>variables</strong> (avec unité et période), <strong>objectif</strong>, <strong>contraintes</strong> (une phrase de justification chacune), <strong>signe et intégrité</strong>.</p>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>L'énoncé dit</th><th>On écrit</th></tr></thead><tbody>
+            <tr><td>Ressource limitée à b</td><td class="mono">Σ aⱼxⱼ ≤ b</td></tr>
+            <tr><td>Demande d'au moins d</td><td class="mono">Σ aⱼxⱼ ≥ d</td></tr>
+            <tr><td>Transport du site i vers la destination j</td><td><span class="mono">xᵢⱼ</span> ; offre : <span class="mono">Σⱼ xᵢⱼ ≤ capacité</span> ; demande : <span class="mono">Σᵢ xᵢⱼ ≥ besoin</span></td></tr>
+            <tr><td>Au moins 60 % de X dans un mélange</td><td class="mono">x ≥ 0,6 (x + y + z)</td></tr>
+            <tr><td>Décision oui ou non</td><td class="mono">y ∈ {0, 1}</td></tr>
+            <tr><td>Au plus k choix</td><td class="mono">Σ yᵢ ≤ k</td></tr>
+            <tr><td>Le choix 2 exige le choix 1</td><td class="mono">y₂ ≤ y₁</td></tr>
+            <tr><td>Coût fixe f seulement si l'on produit</td><td><span class="mono">x ≤ M y</span>, et <span class="mono">f y</span> dans l'objectif (M majore x)</td></tr>
+          </tbody></table></div>
+          <h3>Changer de forme</h3>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>Situation</th><th>Transformation</th></tr></thead><tbody>
+            <tr><td>min f</td><td class="mono">− max(−f)</td></tr>
+            <tr><td>aᵀx ≥ β, vers la forme canonique</td><td class="mono">−aᵀx ≤ −β</td></tr>
+            <tr><td>aᵀx = β, vers la forme canonique</td><td class="mono">aᵀx ≤ β et −aᵀx ≤ −β</td></tr>
+            <tr><td>aᵀx ≤ β, vers la forme standard</td><td class="mono">aᵀx + e = β, e ≥ 0</td></tr>
+            <tr><td>aᵀx ≥ β, vers la forme standard</td><td class="mono">aᵀx − e = β, e ≥ 0</td></tr>
+            <tr><td>x de signe libre</td><td class="mono">x = x′ − x″, x′, x″ ≥ 0</td></tr>
+            <tr><td>x ≤ 0</td><td class="mono">x = −u, u ≥ 0</td></tr>
+          </tbody></table></div>
+          <p>Dans l'application, saisissez directement les ≥, =, bornes et signes : ces transformations sont faites et expliquées pour vous.</p>
+          <h3>Modéliser une décision par un chemin</h3>
+          <p>Pour un remplacement de matériel, des achats ou des stocks : les sommets sont les <strong>états</strong> (date, niveau de stock), les arcs sont les <strong>décisions</strong>, la longueur est le <strong>coût</strong> (un gain compte négativement). La politique optimale est le plus court chemin. <button class="btn btn-subtle" data-try="path:4">Essayer</button></p>
+        </section>
+
+        <section class="card" id="g-graph"><h2>Résolution graphique</h2>
+          <ol>
+            <li>Tracer chaque droite frontière et garder le bon demi-plan en testant un point.</li>
+            <li>Trouver la région réalisable et calculer chaque sommet en résolvant le système des deux droites.</li>
+            <li>Tracer <span class="mono">c₁x₁ + c₂x₂ = k</span> et la déplacer dans le sens (c₁, c₂) pour maximiser, dans le sens opposé pour minimiser.</li>
+          </ol>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>Issue</th><th>Ce qu'on voit</th><th></th></tr></thead><tbody>
+            <tr><td>Optimum unique</td><td>Un seul sommet atteint la meilleure valeur</td><td><button class="btn btn-subtle" data-try="lp:11">Essayer</button></td></tr>
+            <tr><td>Infinité d'optima</td><td>La droite de niveau est confondue avec un côté</td><td><button class="btn btn-subtle" data-try="lp:12">Essayer</button></td></tr>
+            <tr><td>Non borné</td><td>La droite se déplace indéfiniment dans la région</td><td><button class="btn btn-subtle" data-try="lp:13">Essayer</button></td></tr>
+            <tr><td>Irréalisable</td><td>Les demi-plans n'ont aucun point commun</td><td><button class="btn btn-subtle" data-try="lp:5">Essayer</button></td></tr>
+          </tbody></table></div>
+          <p class="g-tip">Une région non bornée n'implique pas un objectif non borné.</p>
+        </section>
+
+        <section class="card" id="g-simplexe"><h2>Méthode du simplexe</h2>
+          <h3>Lire un tableau</h3>
+          <ul>
+            <li>Une colonne par variable, une ligne par contrainte, étiquetée par sa <strong>variable de base</strong>.</li>
+            <li>La colonne b donne la valeur des variables de base. Les variables hors base valent 0.</li>
+            <li>La dernière ligne contient les coûts réduits γ<sub>j</sub> : la variation de z quand x<sub>j</sub> augmente d'une unité.</li>
+          </ul>
+          <h3>L'algorithme (maximisation)</h3>
+          <ol>
+            <li>Partir d'une base réalisable (b ≥ 0), avec des 0 sous les colonnes de base dans la ligne γ.</li>
+            <li>Calculer <span class="mono">M = max γⱼ</span> hors base. Si M ≤ 0 : <strong>arrêt, optimum</strong>.</li>
+            <li>Sinon la variable qui atteint M <strong>entre</strong>.</li>
+            <li>Si sa colonne n'a aucun coefficient strictement positif : <strong>arrêt, non borné</strong>.</li>
+            <li>Calculer <span class="mono">θ = min bᵢ/aᵢq</span> sur les <span class="mono">aᵢq &gt; 0</span>. La ligne qui l'atteint donne la variable <strong>sortante</strong>.</li>
+            <li>Pivoter : diviser la ligne du pivot, puis <span class="mono">Lᵢ ← Lᵢ − aᵢq × Lpivot</span> partout ailleurs, ligne γ comprise.</li>
+            <li>Contrôle : z a augmenté de <span class="mono">γq × θ</span>.</li>
+          </ol>
+          <p>En <strong>minimisation</strong>, on prend le minimum des γ<sub>j</sub> et on s'arrête quand il est ≥ 0. La variable sortante se trouve toujours par le minimum des quotients.</p>
+          <h3>Méthode matricielle</h3>
+          <p class="mono">B⁻¹ ; x_B = B⁻¹b ; yᵀ = c_BᵀB⁻¹ ; γⱼ = cⱼ − yᵀAⱼ ; d = B⁻¹A_q ; quotients (x_B)ᵢ/dᵢ pour dᵢ &gt; 0</p>
+          <h3>Cas particuliers</h3>
+          <ul>
+            <li>À l'optimum, tous les γ<sub>j</sub> hors base sont strictement négatifs : optimum <strong>unique</strong>.</li>
+            <li>Un γ<sub>j</sub> nul dont le pivot change le point : <strong>infinité</strong> d'optima.</li>
+            <li>Égalités répétées dans les quotients (risque de cyclage) : <strong>règle de Bland</strong>, on choisit les plus petits indices.</li>
+          </ul>
+        </section>
+
+        <section class="card" id="g-phases"><h2>Méthode en deux phases</h2>
+          <ol>
+            <li>Rendre les seconds membres ≥ 0, écrire la forme standard.</li>
+            <li>Ajouter une variable artificielle à chaque contrainte ≥ ou =.</li>
+            <li><strong>Phase I</strong> : minimiser w, la somme des artificielles, après l'avoir exprimée <strong>hors base</strong>.</li>
+            <li>Si min w &gt; 0 : problème <strong>irréalisable</strong>. Si min w = 0 : réalisable.</li>
+            <li>Une artificielle reste en base à 0 : pivoter sur un coefficient non nul d'une vraie variable. S'ils sont tous nuls, la ligne est redondante, on la supprime.</li>
+            <li><strong>Phase II</strong> : supprimer les artificielles, rétablir l'objectif, l'exprimer hors base et continuer.</li>
+          </ol>
+          <p><button class="btn btn-subtle" data-try="lp:6">Voir l'exemple min 2x₁ + 3x₂</button></p>
+        </section>
+
+        <section class="card" id="g-dual"><h2>Dualité</h2>
+          <p>Le dual transpose A et échange l'objectif avec les seconds membres. La variable u<sub>i</sub> est le <strong>prix d'ombre</strong> de la ressource i.</p>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>Programme de maximisation</th><th>Programme de minimisation</th></tr></thead><tbody>
+            <tr><td>contrainte i de type ≤</td><td>uᵢ ≥ 0</td></tr><tr><td>contrainte i de type ≥</td><td>uᵢ ≤ 0</td></tr><tr><td>contrainte i de type =</td><td>uᵢ libre</td></tr>
+            <tr><td>xⱼ ≥ 0</td><td>contrainte j de type ≥</td></tr><tr><td>xⱼ ≤ 0</td><td>contrainte j de type ≤</td></tr><tr><td>xⱼ libre</td><td>contrainte j de type =</td></tr>
+          </tbody></table></div>
+          <p>Le tableau se lit dans les deux sens : partez de la colonne qui correspond à votre problème.</p>
+          <ul>
+            <li><strong>Dualité faible</strong> : x et u réalisables donnent cᵀx ≤ bᵀu (primal en max).</li>
+            <li><strong>Certificat</strong> : deux solutions réalisables de même valeur sont toutes deux optimales.</li>
+            <li><strong>Dualité forte</strong> : si l'un a un optimum fini, l'autre aussi, avec la même valeur.</li>
+            <li>Si l'un est non borné, l'autre est irréalisable. La réciproque est fausse.</li>
+            <li><strong>Écarts complémentaires</strong> : x et u sont optimales si et seulement si uᵢ(bᵢ − aᵢx) = 0 pour tout i et xⱼ(uᵀAⱼ − cⱼ) = 0 pour tout j.</li>
+            <li><strong>Lecture</strong> : pour une contrainte ≤ d'un max, uᵢ* = −γ<sub>eᵢ</sub> dans le dernier tableau.</li>
+          </ul>
+          <h3>Prouver qu'un point est optimal sans simplexe</h3>
+          <ol><li>Vérifier que x est réalisable.</li><li>Écrire le dual.</li><li>Contrainte non saturée ⇒ uᵢ = 0 ; xⱼ &gt; 0 ⇒ contrainte duale j saturée. Résoudre.</li><li>Vérifier que u est réalisable et que les deux valeurs sont égales.</li></ol>
+          <p><button class="btn btn-subtle" data-try="lp:11">Voir l'exemple portes et fenêtres : u* = (0, 3/2, 1)</button></p>
+        </section>
+
+        <section class="card" id="g-chemin"><h2>Plus court chemin</h2>
+          <ul>
+            <li><strong>Chemin</strong> : respecte le sens des arcs. <strong>Chaîne</strong> : l'ignore. <strong>Circuit</strong> : chemin fermé. <strong>Cycle</strong> : chaîne fermée.</li>
+            <li><strong>Sous-graphe</strong> : on retire des sommets. <strong>Graphe partiel</strong> : on retire des arcs.</li>
+            <li><strong>Circuit absorbant</strong> : circuit de longueur négative.</li>
+            <li><strong>π(j)</strong> : longueur du meilleur chemin connu de s à j. <strong>pred(j)</strong> : sommet juste avant j sur ce chemin.</li>
+            <li><strong>Relâcher (i, j)</strong> : si π(i) + l<sub>ij</sub> &lt; π(j), poser π(j) = π(i) + l<sub>ij</sub> et pred(j) = i.</li>
+            <li><strong>Principe de Bellman</strong> : toute portion d'un chemin optimal est optimale.</li>
+          </ul>
+          <h3>Dijkstra — longueurs ≥ 0</h3>
+          <p>Fixer le sommet non fixé de plus petit π, relâcher ses arcs sortants, recommencer jusqu'à fixer t. Une ligne de tableau par sommet fixé. <button class="btn btn-subtle" data-try="path:0">Essayer</button></p>
+          <h3>Bellman-Ford — longueurs quelconques</h3>
+          <p>π<sub>m</sub>(j) est le meilleur chemin d'au plus m arcs : <span class="mono">π<sub>m+1</sub>(j) = min(π<sub>m</sub>(j), min π<sub>m</sub>(k) + l<sub>kj</sub>)</span>. On calcule toute la ligne m + 1 à partir de la ligne m. Arrêt si deux lignes sont égales. Si une valeur change encore à m = N, il y a un circuit absorbant accessible. <button class="btn btn-subtle" data-try="path:1">Essayer</button> <button class="btn btn-subtle" data-try="path:2">Circuit absorbant</button></p>
+          <h3>Rangs — graphe sans circuit</h3>
+          <p>Rang 0 aux sommets sans prédécesseur, on les retire, puis rang 1, etc. Ensuite, par rang croissant, <span class="mono">π(i) = min(π(j) + l<sub>ji</sub>)</span> sur les prédécesseurs. Pour un plus long chemin, remplacer min par max. <button class="btn btn-subtle" data-try="path:3">Essayer</button></p>
+          <p class="g-tip">Lire le résultat : partir de t, remonter les prédécesseurs jusqu'à s, inverser, puis vérifier que la somme des longueurs vaut π(t).</p>
+        </section>
+
+        <section class="card" id="g-plan"><h2>Planification de projets</h2>
+          <p><strong>Graphe potentiel-tâches</strong> : un sommet par tâche, un arc (i, j) de longueur p<sub>i</sub> si i précède j, un début 0 et une fin n + 1. La durée minimale est la longueur du plus long chemin.</p>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>Grandeur</th><th>Formule</th><th>Sens</th></tr></thead><tbody>
+            <tr><td>Au plus tôt</td><td class="mono">tᵢ = max (tⱼ + pⱼ)</td><td>prédécesseurs, rang croissant, t₀ = 0</td></tr>
+            <tr><td>Au plus tard</td><td class="mono">Tᵢ = min (Tⱼ − pᵢ)</td><td>successeurs, rang décroissant, T = t à la fin</td></tr>
+            <tr><td>Marge totale</td><td class="mono">mᵢ = Tᵢ − tᵢ</td><td>retard possible sans retarder le projet</td></tr>
+            <tr><td>Marge libre</td><td class="mono">mlᵢ = min (tⱼ − tᵢ − pᵢ)</td><td>retard possible sans gêner aucun successeur</td></tr>
+          </tbody></table></div>
+          <p><strong>Contrôles</strong> : T₀ = 0 et 0 ≤ mlᵢ ≤ mᵢ. Les tâches critiques ont mᵢ = 0.</p>
+          <h3>Une seule tâche X change</h3>
+          <ul><li>Allongée de d : le projet s'allonge de <span class="mono">max(0, d − m_X)</span>.</li><li>Raccourcie de d : aucun gain si m<sub>X</sub> &gt; 0 ou si un chemin critique évite X. Sinon la nouvelle durée est <span class="mono">max(durée − d, ℓ)</span>, où ℓ est le plus long chemin évitant X.</li><li>Plusieurs tâches changent : tout recalculer, les marges totales ne s'additionnent pas.</li></ul>
+          <p><button class="btn btn-subtle" data-try="plan:0">Essayer</button></p>
+        </section>
+
+        <section class="card" id="g-flot"><h2>Flot maximal</h2>
+          <ul><li><strong>Flot réalisable</strong> : 0 ≤ f<sub>ij</sub> ≤ c<sub>ij</sub>, et entrée = sortie en tout sommet autre que S et T.</li><li><strong>Coupe</strong> : ensemble A contenant S mais pas T ; c(A) additionne les capacités des arcs <strong>sortant</strong> de A.</li><li>Toujours φ ≤ c(A), et le flot maximal égale la coupe minimale.</li><li>Plusieurs sources ou puits : ajouter S et T, avec les offres et les demandes comme capacités. <button class="btn btn-subtle" data-try="flow:2">Essayer</button></li></ul>
+          <h3>Ford-Fulkerson</h3>
+          <ol><li>Partir du flot nul et saturer les chemins directs.</li><li>Marquer S, puis depuis i marqué : j reçoit <span class="mono">(i, +, c − f)</span> si (i, j) n'est pas saturé, ou <span class="mono">(i, −, f)</span> si (j, i) porte du flot.</li><li>T est marqué : Δ est le plus petit r de la chaîne. Ajouter Δ aux arcs +, retirer Δ aux arcs −, effacer les marques, recommencer.</li><li>T n'est pas marqué : le flot est maximal, et les sommets marqués forment une coupe minimale.</li></ol>
+          <p>Après l'augmentation d'une capacité, garder le flot et reprendre le marquage. La valeur augmente si et seulement si l'arc traverse toutes les coupes minimales. <button class="btn btn-subtle" data-try="flow:0">Essayer</button></p>
+        </section>
+
+        <section class="card" id="g-conclure"><h2>Conclure et prouver</h2>
+          <p>Une conclusion complète donne la <strong>nature</strong> du résultat, sa <strong>justification</strong>, l'<strong>ensemble des solutions</strong> et la <strong>valeur avec son unité</strong>.</p>
+          <div class="table-scroll"><table class="g-table g-doc"><thead><tr><th>Résultat</th><th>Preuve à joindre</th></tr></thead><tbody>
+            <tr><td>Optimum d'un programme linéaire</td><td>Signes des coûts réduits, ou solution duale de même valeur</td></tr>
+            <tr><td>Irréalisable</td><td>Contradiction, ou min w &gt; 0</td></tr>
+            <tr><td>Non borné</td><td>Variable entrante sans coefficient positif dans sa colonne, et la famille de points</td></tr>
+            <tr><td>Primal non borné</td><td>Dualité faible : le dual est irréalisable</td></tr>
+            <tr><td>Primal irréalisable</td><td>Le dual est irréalisable ou non borné : il faut l'étudier pour trancher</td></tr>
+            <tr><td>Plus court chemin</td><td>Choix de l'algorithme justifié, chemin reconstitué et longueur</td></tr>
+            <tr><td>Durée d'un projet</td><td>Tous les chemins critiques, de longueur égale à la durée</td></tr>
+            <tr><td>Flot maximal</td><td>Marquage final et coupe de capacité égale au flot</td></tr>
+          </tbody></table></div>
+          <p class="g-tip">« Non borné » : une infinité de solutions réalisables, mais aucune optimale. « Infinité de solutions optimales » : l'optimum est fini et atteint en une infinité de points.</p>
+        </section>
+
+        <section class="card" id="g-pieges"><h2>Pièges à vérifier avant de rendre</h2>
+          <ul>
+            <li>Écrire « non borné » sans donner la famille de solutions ni dire qu'il n'y a pas d'optimum.</li>
+            <li>Calculer un quotient sur un coefficient nul ou négatif.</li>
+            <li>Oublier que le critère d'arrêt s'inverse en minimisation.</li>
+            <li>Lire les coûts réduits de la phase I avant d'avoir exprimé w hors base.</li>
+            <li>Se tromper sur le signe d'une variable duale.</li>
+            <li>Appliquer Dijkstra avec une longueur négative.</li>
+            <li>Confondre p<sub>i</sub> et p<sub>j</sub> : au plus tôt on ajoute la durée du prédécesseur, au plus tard on retire celle de la tâche étudiée.</li>
+            <li>Affirmer qu'un flot est maximal sans faire le marquage.</li>
+          </ul>
+          <p><strong>Gagner du temps à l'examen</strong> : lire tout le sujet, commencer par les questions mécaniques (graphes, planification, tableaux du simplexe), et présenter chaque réponse sur le même plan : méthode justifiée, calculs en tableau, contrôle, conclusion.</p>
+        </section>
+      </div>
+    </div>
+    </div>
   </main>
 
   <div id="printArea" aria-hidden="true"></div>
@@ -1919,6 +2284,9 @@
         ops: ['le', 'le'],
         b: ['24', '6'],
       },
+      { n: 2, m: 3, c: ['3', '5'], A: [['1', '0'], ['0', '2'], ['3', '2']], b: ['4', '12', '18'] },
+      { n: 2, m: 2, c: ['3', '2'], A: [['3', '2'], ['1', '1']], b: ['120', '50'] },
+      { n: 2, m: 1, c: ['1', '1'], A: [['1', '-1']], b: ['2'] },
     ];
 
 
@@ -2344,7 +2712,7 @@
           }
           if (min === null) {
             // rayon admissible : est-ce vraiment un autre point d'origine ?
-            if (!sameVec(origVector(t, bs, cols, ex, { j }), baseVec)) return { variable: cols[j], depth, ray: true };
+            if (!sameVec(origVector(t, bs, cols, ex, { j }), baseVec)) { const p1 = origVector(t, bs, cols, ex, { j }); return { variable: cols[j], depth, ray: true, dir: p1.map((v, k) => v.sub(baseVec[k])) }; }
             continue;
           }
           if (min.isPos()) {
@@ -2352,7 +2720,7 @@
             const pivotLine = t[p].map(v => v.div(t[p][j]));
             const next = t.map((row, i) => i === p ? pivotLine : row.map((v, k) => v.sub(row[j].mul(pivotLine[k]))));
             const nb = [...bs]; nb[p] = cols[j];
-            if (!sameVec(origVector(next, nb, cols, ex, null), baseVec)) return { variable: cols[j], depth };
+            const nv = origVector(next, nb, cols, ex, null); if (!sameVec(nv, baseVec)) return { variable: cols[j], depth, vec: nv };
             continue;
           }
           for (const p of rowsMin) {
@@ -2376,13 +2744,13 @@
       const alt = findAlternativeOptimum(table, basis, cols, ex);
       if (alt) {
         const how = alt.depth > 0 ? ' (après un ou plusieurs pivots dégénérés)' : '';
-        return { multiple: true, text: `<strong>Optima multiples :</strong> en faisant entrer en base <strong>${alt.variable}</strong>, dont le coefficient sur la ligne Z est nul${how}, on obtient une autre solution avec le même Z*. Il existe donc une <strong>infinité de solutions optimales</strong> ; celle affichée n'en est qu'une.` };
+        return { multiple: true, variable: alt.variable, vec: alt.vec, dir: alt.dir, text: `<strong>Optima multiples :</strong> en faisant entrer en base <strong>${alt.variable}</strong>, dont le coefficient sur la ligne Z est nul${how}, on obtient une autre solution avec le même Z*. Il existe donc une <strong>infinité de solutions optimales</strong> ; celle affichée n'en est qu'une.` };
       }
       const inB = basis.slice(0, mC);
       // jumelle (x⁺/x⁻) d'une variable en base : son coefficient nul est normal et ne signale rien
       const isTwinOfBasic = name => { const v = ex.vars.find(w => w.name === name); return !!v && ex.vars.some(w => w.orig === v.orig && w.name !== name && inB.includes(w.name)); };
       const hasZero = cols.slice(0, rhs).some((name, j) => !inB.includes(name) && table[mC][j].isZero() && !isTwinOfBasic(name));
-      return { multiple: false, text: hasZero
+      return { multiple: false, zero: hasZero, text: hasZero
         ? `Une variable hors base a un coefficient nul sur la ligne Z, mais la dégénérescence empêche tout déplacement : la solution optimale est <strong>unique</strong>.`
         : `Aucune variable hors base n'a un coefficient nul sur la ligne Z${ex.changed ? ' (hors jumelles x⁺/x⁻ d\'une même variable libre)' : ''} : la solution optimale est <strong>unique</strong>.` };
     }
@@ -2547,7 +2915,7 @@
       let useBland = false;
       const colIdx = name => cols.indexOf(name);
       const tag = () => (twoPhase ? `Phase ${phase} • ` : '');
-      const push = (step) => steps.push({ cols: cols.slice(), oldCols: cols.slice(), ...step });
+      const push = (step) => steps.push({ cols: cols.slice(), oldCols: cols.slice(), alive: alive.slice(), ...step });
 
       // ---- Tableau initial ------------------------------------------------
       let basis = [];
@@ -3679,14 +4047,17 @@
       const h = graphHtmlForStep(stepIdx);
       if (!h) { card.classList.add('hidden'); return; }
       card.classList.remove('hidden');
-      const show = document.getElementById('chkShowGraph').checked;
-      document.getElementById('graphBody').classList.toggle('hidden', !show);
-      if (!show) return;
       document.getElementById('graphMount').innerHTML = h.svg;
       document.getElementById('graphLegend').innerHTML = h.legend;
     }
 
     function renderSolutionSummary(step) {
+      renderSolutionSummaryCore(step);
+      const h = lpConclusionHtml(step);
+      if (h) document.getElementById('summaryContent').insertAdjacentHTML('beforeend', h);
+    }
+
+    function renderSolutionSummaryCore(step) {
       const { n, m, A, b, ops } = currentProblem;
       const isMin = currentProblem.sense === 'min';
       const card = document.getElementById('summaryCard');
@@ -3970,6 +4341,7 @@
 
       renderSolutionSummary(step);
       renderGraph(currentStepIdx);
+      renderLpExtras();
       renderTraining();
     }
 
@@ -4455,6 +4827,7 @@
       if (timeline.length > 0 && !document.getElementById('solverSection').classList.contains('hidden')) {
         renderCurrentStep();
       }
+      Object.values(graphMods).forEach(g => { if (g.solving) g.start(true); else g.refresh(); });
     }
 
     // =========================================================================
@@ -4508,7 +4881,6 @@
     document.getElementById('btnModeFrac').addEventListener('click', () => setDisplayMode('fraction'));
     document.getElementById('btnModeDec').addEventListener('click', () => setDisplayMode('decimal'));
 
-    document.getElementById('chkShowGraph').addEventListener('change', () => { if (timeline.length) renderGraph(currentStepIdx); });
     document.getElementById('chkShowZCol').addEventListener('change', (e) => {
       showZCol = e.target.checked;
       if (timeline.length > 0 && !document.getElementById('solverSection').classList.contains('hidden')) {
@@ -4526,9 +4898,10 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (document.getElementById('solverSection').classList.contains('hidden')) return;
+      if (activeModule !== 'lp' || document.getElementById('solverSection').classList.contains('hidden')) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return; // ne pas bloquer les raccourcis du navigateur
       const tag = (e.target && e.target.tagName) || '';
+      if (e.key === ' ' && tag === 'SUMMARY') return;
       if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && e.target.type !== 'checkbox')) return;
       // Espace sur un bouton ou une case sélectionnés au clavier : laisser leur action normale
       if (e.key === ' ' && (tag === 'BUTTON' || tag === 'INPUT')) return;
@@ -4545,6 +4918,1078 @@
     // Après un clic à la souris, rendre le focus à la page pour que les raccourcis restent actifs
     document.addEventListener('click', (e) => {
       if (e.detail > 0) e.target.closest('button, input[type="checkbox"]')?.blur();
+    });
+
+    // =========================================================================
+    // 8 bis. COMPLÉMENTS DU SIMPLEXE : VUE, SOMMETS, MÉTHODE MATRICIELLE, DUAL, RÉDACTION
+    // =========================================================================
+    let lpView = 'both';
+    const lpOpen = { verts: false, mat: false, dual: false };
+    const vecTxt = v => `(${v.map(x => x.format()).join(' ; ')})`;
+
+    function applyLpView() {
+      const two = currentProblem && currentProblem.c.length === 2;
+      const v = two ? lpView : 'table';
+      document.querySelectorAll('#lpViewSeg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === v); b.setAttribute('aria-pressed', String(b.dataset.view === v));
+        b.disabled = !two && b.dataset.view !== 'table';
+        b.title = b.disabled ? 'Le graphique n\'existe que pour un problème à deux variables' : '';
+      });
+      document.getElementById('lpViewNote').classList.toggle('hidden', !!two);
+      document.getElementById('tablesGrid').classList.toggle('hidden', v === 'graph');
+      document.getElementById('lpTableTools').classList.toggle('hidden', v === 'graph');
+      if (v === 'table') document.getElementById('graphCard').classList.add('hidden');
+    }
+
+    // Résolution graphique exacte (deux variables)
+    function lpVertices(prob) {
+      const ex = expandVariables(prob), H = [];
+      prob.A.forEach((r, i) => { if (!(r[0].isZero() && r[1].isZero())) H.push({ a: r, b: prob.b[i], op: prob.ops[i] }); });
+      [0, 1].forEach(j => { const u = j ? [ZERO, ONE] : [ONE, ZERO]; if (ex.lo[j] !== null) H.push({ a: u, b: ex.lo[j], op: 'ge' }); if (ex.hi[j] !== null) H.push({ a: u, b: ex.hi[j], op: 'le' }); });
+      const val = (a, p) => a[0].mul(p[0]).add(a[1].mul(p[1]));
+      const sat = (op, c) => (op === 'le' ? c <= 0 : op === 'ge' ? c >= 0 : c === 0);
+      const zeroRowsOk = prob.A.every((r, i) => !(r[0].isZero() && r[1].isZero()) || sat(prob.ops[i], ZERO.cmp(prob.b[i])));
+      const V = [];
+      if (zeroRowsOk) for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) {
+        const [p, q] = [H[i], H[j]], d = p.a[0].mul(q.a[1]).sub(p.a[1].mul(q.a[0]));
+        if (d.isZero()) continue;
+        const P = [p.b.mul(q.a[1]).sub(p.a[1].mul(q.b)).div(d), p.a[0].mul(q.b).sub(p.b.mul(q.a[0])).div(d)];
+        if (H.every(h => sat(h.op, val(h.a, P).cmp(h.b))) && !V.some(w => sameVec(w, P))) V.push(P);
+      }
+      const dirs = H.flatMap(h => [[h.a[1].neg(), h.a[0]], [h.a[1], h.a[0].neg()], h.a, h.a.map(x => x.neg())]);
+      const unbounded = dirs.some(d => H.every(h => sat(h.op, val(h.a, d).cmp(ZERO))));
+      const cx = V.reduce((s, p) => s + toNum(p[0]), 0) / (V.length || 1), cy = V.reduce((s, p) => s + toNum(p[1]), 0) / (V.length || 1);
+      V.sort((p, q) => Math.atan2(toNum(p[1]) - cy, toNum(p[0]) - cx) - Math.atan2(toNum(q[1]) - cy, toNum(q[0]) - cx));
+      return { V, z: V.map(p => val(prob.c, p)), unbounded };
+    }
+
+    function verticesHtml() {
+      const prob = currentProblem, last = timeline[timeline.length - 1], isMin = prob.sense === 'min';
+      const { V, z, unbounded } = lpVertices(prob);
+      let concl;
+      if (last.isInfeasible) concl = 'Les demi-plans n\'ont aucun point commun : la région est vide, le problème est <strong>irréalisable</strong>.';
+      else if (last.isUnbounded) concl = `On peut déplacer la droite de niveau indéfiniment dans la région : l'objectif est <strong>non borné</strong>.`;
+      else if (last.isOptimal) {
+        const zs = last.solution.zVal, best = V.filter((_, k) => z[k].cmp(zs) === 0);
+        concl = unbounded ? `La région est non bornée, mais l'objectif reste borné sur elle. ` : 'La région est non vide et bornée, donc un sommet est optimal. ';
+        concl += best.length >= 2 ? `Les sommets ${best.map(vecTxt).join(' et ')} donnent la même valeur ${zs.format()} : la droite de niveau est confondue avec un côté, et <strong>tout le côté</strong> est optimal.`
+          : best.length === 1 ? `Le ${isMin ? 'minimum' : 'maximum'} ${zs.format()} est atteint en ${vecTxt(best[0])}. ${last.solution.uniqueness.multiple ? 'La droite de niveau est confondue avec une demi-droite du bord : il existe une infinité d\'optima.' : 'Un seul sommet atteint cette valeur : l\'optimum est <strong>unique</strong>.'}` : `La région n'a pas de sommet ; la valeur optimale est ${zs.format()}.`;
+      }
+      const mark = last.isOptimal ? last.solution.zVal : null;
+      return `${V.length ? gTable(['Sommet', ...V.map(vecTxt)], [['<strong>Z</strong>', ...z.map(q => ({ t: q.format(), c: mark && q.cmp(mark) === 0 ? 'hl-g' : '' }))]]) : ''}<p class="res-p">${concl}</p>`;
+    }
+
+    // B, B⁻¹, x_B, yᵀ, γ, d (résumé, section 3.1)
+    function matrixMethodHtml(step) {
+      const prob = currentProblem, ex = expandVariables(prob), rows = normalizeConstraints(ex), alive = step.alive;
+      const cols = step.cols.slice(0, -1), mC = alive.length, Bn = step.mainBasis.slice(0, mC);
+      const p1 = step.mainBasis.includes('W'), up = p1 || prob.sense !== 'min';
+      const col = (nm, i) => { const j = ex.names.indexOf(nm); if (j >= 0) return rows[i].a[j]; if (nm.slice(1) !== subIndex(i + 1)) return ZERO; return isArtificial(nm) || rows[i].op === 'le' ? ONE : ONE.neg(); };
+      const cost = nm => { if (p1) return isArtificial(nm) ? ONE.neg() : ZERO; const j = ex.names.indexOf(nm); return j >= 0 ? ex.c[j] : ZERO; };
+      const B = alive.map(i => Bn.map(nm => col(nm, i))), Bi = fracInverse(B);
+      if (!Bi) return '';
+      const dot = (u, v) => u.reduce((s, x, k) => s.add(x.mul(v[k])), ZERO);
+      const b = alive.map(i => rows[i].b), xB = Bi.map(r => dot(r, b)), cB = Bn.map(cost), y = alive.map((_, q) => dot(cB, Bi.map(r => r[q])));
+      const N = cols.filter(nm => !Bn.includes(nm)), g = N.map(nm => cost(nm).sub(dot(y, alive.map(i => col(nm, i)))));
+      const M = (m) => `<table class="mtx"><tbody>${m.map(r => `<tr>${r.map(x => `<td>${x.format()}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      let h = `<div class="mtx-row"><span>Base : (${Bn.join(', ')})</span></div>
+        <div class="mtx-row"><span>B =</span>${M(B)}<span>B<sup>−1</sup> =</span>${M(Bi)}<span>x<sub>B</sub> = B<sup>−1</sup>b =</span>${M(xB.map(x => [x]))}</div>
+        <div class="mtx-row"><span>c<sub>B</sub><sup>T</sup> =</span>${M([cB])}<span>y<sup>T</sup> = c<sub>B</sub><sup>T</sup>B<sup>−1</sup> =</span>${M([y])}</div>
+        <p class="res-p">Coûts réduits hors base, γ<sub>j</sub> = c<sub>j</sub> − y<sup>T</sup>A<sub>j</sub>${p1 ? ' (phase 1 : objectif max W, donc c = −1 pour les artificielles)' : ''} : ${N.map((nm, k) => MONO(`γ(${nm}) = ${g[k].format()}`)).join(' ; ')}.</p>`;
+      const hl = step.highlights.mainColHighlight;
+      if (hl && /_phaseA$/.test(step.lineGroupId)) {
+        const q = step.cols[hl.col], d = Bi.map(r => dot(r, alive.map(i => col(q, i))));
+        const qs = Bn.map((nm, k) => (d[k].isPos() ? `${nm} : ${xB[k].format()} ÷ ${d[k].format()} = ${xB[k].div(d[k]).format()}` : null)).filter(Boolean);
+        h += `<div class="mtx-row"><span><strong>${q}</strong> entre. d = B<sup>−1</sup>A<sub>q</sub> =</span>${M(d.map(x => [x]))}</div><p class="res-p">${qs.length ? `Quotients (x<sub>B</sub>)<sub>i</sub> / d<sub>i</sub> pour d<sub>i</sub> &gt; 0 : ${MONO(qs.join(' ; '))}. Le plus petit donne la variable sortante.` : 'Aucune composante de d n\'est strictement positive : le problème est non borné.'}</p>`;
+      } else if (step.isOptimal) h += `<p class="res-p">Tous les γ<sub>j</sub> sont ${up ? '≤ 0' : '≥ 0'} : la base est optimale, et y donne les variables duales des contraintes mises en forme.</p>`;
+      if (convention === 'en') h += '<p class="res-p">En convention anglo-saxonne, la ligne objectif du tableau affiche les opposés −γ<sub>j</sub>.</p>';
+      return h;
+    }
+
+    // Dual construit directement à partir de l'énoncé
+    function dualProgramHtml(prob) {
+      if ((prob.lo && prob.lo.some(Boolean)) || (prob.hi && prob.hi.some(Boolean))) return '<p class="res-p">Pour construire le dual à la main avec des bornes min / max, écrivez-les d\'abord comme des contraintes.</p>';
+      const isMin = prob.sense === 'min', u = prob.b.map((_, i) => `u${subIndex(i + 1)}`);
+      const sg = op => (op === 'eq' ? 'libre' : (op === 'le') !== isMin ? '≥ 0' : '≤ 0');
+      const co = d => (d === 'free' ? '=' : (d === 'pos') !== isMin ? '≥' : '≤');
+      return `<div class="standard-form-box"><div><strong>${isMin ? 'max' : 'min'} w</strong> = ${linearExpr(prob.b, u)}</div>${prob.c.map((c, j) => `<div>(D${j + 1}) &nbsp; ${linearExpr(prob.A.map(r => r[j]), u)} ${co(prob.doms[j])} ${c.format()} &nbsp;<span style="color:var(--text-light);">car x${subIndex(j + 1)} ${prob.doms[j] === 'free' ? 'libre' : prob.doms[j] === 'pos' ? '≥ 0' : '≤ 0'}</span></div>`).join('')}<div>${u.map((n, i) => `${n} ${sg(prob.ops[i])}`).join(', ')} &nbsp;<span style="color:var(--text-light);">selon le sens de chaque contrainte</span></div></div>
+        <p class="res-p">On transpose A et on échange les coefficients de l'objectif avec les seconds membres. u<sub>i</sub> est le prix d'ombre de la contrainte i.</p>`;
+    }
+
+    // Phrase de conclusion (résumé, section 8.1)
+    function lpConclusionHtml(step) {
+      const isMin = currentProblem.sense === 'min', ext = isMin ? 'minimale' : 'maximale';
+      const ex = expandVariables(currentProblem), nm = ex.origNames;
+      if (step.isInfeasible) return modelBox(`À la fin de la phase I, min w = ${step.infeasible.sumArt.format()} &gt; 0 : les variables artificielles ne peuvent pas toutes être annulées. Le problème n'admet <strong>aucune solution réalisable</strong>, donc aucune solution optimale.`);
+      if (step.isUnbounded) {
+        const T = step.mainTable, j = step.highlights.mainColHighlight.col, o = T.length - 1;
+        const p0 = origVector(T, step.mainBasis, step.cols, ex, null), p1 = origVector(T, step.mainBasis, step.cols, ex, { j });
+        const z0 = getZValueFromCell(T[o][step.cols.length - 1], convention), g = convention === 'fr' ? T[o][j] : T[o][j].neg();
+        const fam = p0.map((v, k) => { const d = p1[k].sub(v); return d.isZero() ? v.format() : `${v.isZero() ? '' : `${v.format()} + `}${d.cmp(ONE) === 0 ? 't' : `${fmtParen(d)}t`}`; }).join(' ; ');
+        return modelBox(`La variable ${step.unboundedVar} a un coût réduit γ = ${g.format()} ${isMin ? '&lt;' : '&gt;'} 0, et aucun coefficient de sa colonne n'est strictement positif. Pour tout t ≥ 0, le point (${nm.join(', ')}) = (${fam}) est réalisable, et z(t) = ${z0.format()} + ${fmtParen(g)}t → ${isMin ? '−∞' : '+∞'}. Le problème est <strong>non borné</strong> : il existe une infinité de solutions réalisables, mais aucune solution optimale.`);
+      }
+      if (!step.isOptimal) return '';
+      const s = step.solution, x = s.decision.map(d => d.value), q = s.uniqueness, z = s.zVal.format();
+      if (q.multiple) {
+        const mv = q.dir || q.vec.map((v, k) => v.sub(x[k]));
+        const f = x.map((v, k) => (mv[k].isZero() ? v.format() : `${v.isZero() ? '' : v.format()}${mv[k].isNeg() ? ' − ' : v.isZero() ? '' : ' + '}${(mv[k].isNeg() ? mv[k].neg() : mv[k]).cmp(ONE) === 0 ? '' : (mv[k].isNeg() ? mv[k].neg() : mv[k]).format()}${q.dir ? 't' : 'λ'}`)).join(' ; ');
+        return modelBox(`À l'optimum, le coût réduit de la variable hors base ${q.variable} est nul et un pivot sur sa colonne change le point. Le problème admet donc une <strong>infinité de solutions optimales</strong> ; en particulier tous les points (${nm.join(', ')}) = (${f}), ${q.dir ? 't ≥ 0' : 'λ ∈ [0, 1]'}, donnent la même valeur ${ext} z* = <strong>${z}</strong>.`);
+      }
+      const strict = !q.zero && !ex.kinds.includes('free');
+      return modelBox(`${strict ? `Tous les coûts réduits hors base sont strictement ${isMin ? 'positifs' : 'négatifs'}.` : `Les coûts réduits hors base sont tous ${isMin ? 'positifs' : 'négatifs'} ou nuls, et aucun pivot sur un coût réduit nul ne change le point.`} Le problème admet donc une <strong>unique solution optimale</strong> (${nm.join(', ')}) = ${vecTxt(x)}, et la valeur ${ext} est z* = <strong>${z}</strong>.`);
+    }
+
+    function renderLpExtras() {
+      applyLpView();
+      const step = timeline[currentStepIdx], two = currentProblem.c.length === 2;
+      const verts = document.getElementById('lpVerts');
+      verts.classList.toggle('hidden', !two); if (two) verts.querySelector('div').innerHTML = verticesHtml();
+      const mat = document.getElementById('lpMatrix');
+      const okMat = !trainingOn && step.alive && step.alive.length === step.mainTable.length - (step.mainBasis.includes('W') ? 2 : 1) && (/_phaseA$/.test(step.lineGroupId) || step.isOptimal || step.lineGroupId === 'iter0_init');
+      mat.classList.toggle('hidden', !okMat); if (okMat) mat.querySelector('.mat-body').innerHTML = matrixMethodHtml(step);
+      if (step.showStandardForm) document.querySelector('#lpDual div').innerHTML = dualProgramHtml(currentProblem);
+    }
+    document.getElementById('lpViewSeg').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (!b || b.disabled) return; lpView = b.dataset.view; if (timeline.length) renderCurrentStep(); });
+    // =========================================================================
+    // 9. GRAPHES : OUTILS COMMUNS
+    // =========================================================================
+    const escH = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const natCmp = (a, b) => a.localeCompare(b, 'fr', { numeric: true });
+    const fInf = (f, neg) => (f === null || f === undefined ? (neg ? '−∞' : '∞') : f.format());
+    const fPar = (f, neg) => (f === null || f === undefined ? (neg ? '−∞' : '∞') : fmtParen(f));
+    const MONO = t => `<span class="mono">${t}</span>`;
+    const pathTxt = p => p.map(escH).join(' → ');
+    const setTxt = a => `{${a.map(escH).join(', ')}}`;
+    const arcName = a => (a.i.length === 1 && a.j.length === 1 ? escH(a.i + a.j) : `${escH(a.i)}→${escH(a.j)}`);
+    const modelBox = html => `<div class="redac"><div class="redac-head"><span>Rédaction modèle (à adapter sur la copie)</span><button type="button" class="btn btn-subtle redac-copy">Copier</button></div><div class="redac-body">${html}</div></div>`;
+
+    // Rangs : on retire à chaque tour les sommets qui n'ont plus de prédécesseur
+    function computeRanks(V, arcs) {
+      const rank = {}, layers = [];
+      let left = V.slice();
+      while (left.length) {
+        const L = left.filter(v => !arcs.some(a => a.j === v && left.includes(a.i)));
+        if (!L.length) break;
+        L.forEach(v => { rank[v] = layers.length; });
+        layers.push(L);
+        left = left.filter(v => !L.includes(v));
+      }
+      return { rank, layers, stuck: left };
+    }
+
+    // Un circuit parmi des sommets bloqués (chacun y a au moins un prédécesseur bloqué)
+    function findCircuit(stuck, arcs) {
+      if (!stuck.length) return null;
+      const seen = [];
+      let v = stuck[0];
+      while (!seen.includes(v)) { seen.push(v); v = arcs.find(a => a.j === v && stuck.includes(a.i)).i; }
+      const cyc = seen.slice(seen.indexOf(v)).reverse();
+      return [...cyc, cyc[0]];
+    }
+
+    // Valeurs exactes (sans affichage) + sommets touchés par un circuit absorbant accessible
+    function silentShortest(V, arcs, s) {
+      const pi = {}; V.forEach(v => { pi[v] = null; }); pi[s] = ZERO;
+      const pass = () => { const ch = []; arcs.forEach(a => { if (pi[a.i] === null) return; const c = pi[a.i].add(a.l); if (pi[a.j] === null || c.cmp(pi[a.j]) < 0) { pi[a.j] = c; ch.push(a.j); } }); return ch; };
+      let ch = [];
+      for (let k = 0; k < V.length; k++) { ch = pass(); if (!ch.length) break; }
+      const bad = new Set(ch);
+      for (let grow = true; grow;) { grow = false; arcs.forEach(a => { if (bad.has(a.i) && !bad.has(a.j)) { bad.add(a.j); grow = true; } }); }
+      return { pi, bad };
+    }
+
+    // Tous les chemins optimaux de s à t (arcs « serrés » : π(i) + l = π(j))
+    function optimalPaths(arcs, s, t, pi, cap = 12) {
+      const out = [];
+      const back = (v, tail) => {
+        if (out.length > cap) return;
+        if (v === s) { out.push([v, ...tail]); return; }
+        arcs.forEach(a => {
+          if (a.j !== v || tail.includes(a.i) || a.i === v || !pi[a.i]) return;
+          if (pi[a.i].add(a.l).cmp(pi[v]) === 0) back(a.i, [v, ...tail]);
+        });
+      };
+      if (pi[t]) back(t, []);
+      return { list: out.slice(0, cap), more: out.length > cap };
+    }
+    const arcsOfPath = (arcs, p) => p.slice(1).map((v, k) => arcs.findIndex(a => a.i === p[k] && a.j === v));
+
+    // Petit tableau : cellules = chaîne ou { t, c } (c = classe)
+    function gTable(head, rows, foot) {
+      const td = (c, tag, first) => { const o = c && typeof c === 'object' ? c : { t: c }; return `<${tag} class="${first ? 'g-first ' : ''}${o.c || ''}">${o.t === undefined || o.t === null ? '' : o.t}</${tag}>`; };
+      return `<div class="table-scroll"><table class="g-table"><thead><tr>${head.map((h, k) => td(h, 'th', k === 0)).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, k) => td(c, 'td', k === 0)).join('')}</tr>`).join('')}</tbody></table></div>${foot ? `<div class="g-foot">${foot}</div>` : ''}`;
+    }
+
+    // Étapes « calcul des rangs », communes au plus court chemin et à la planification
+    function rankSteps(V, arcs, push, group) {
+      const { layers, stuck } = computeRanks(V, arcs);
+      const got = {};
+      const table = cur => gTable(['Sommet', 'Prédécesseurs', 'Rang'], V.map(v => [
+        { t: `<strong>${escH(v)}</strong>` },
+        { t: arcs.filter(a => a.j === v).map(a => (got[a.i] !== undefined ? `<s>${escH(a.i)}</s>` : escH(a.i))).join(', ') || '—' },
+        { t: got[v] === undefined ? '' : got[v], c: cur.includes(v) ? 'hl-g' : '' }]), 'Les prédécesseurs déjà retirés sont barrés.');
+      const states = cur => { const n = {}; V.forEach(v => { if (got[v] !== undefined) n[v] = { cls: cur.includes(v) ? 'cur' : 'done', top: `rang ${got[v]}` }; }); return n; };
+      layers.forEach((L, r) => {
+        L.forEach(v => { got[v] = r; });
+        push({ group, phase: 'Calcul des rangs', title: `Rang ${r} : ${L.join(', ')}`,
+          desc: r === 0 ? `Les sommets <strong>sans prédécesseur</strong> ont le rang 0 : ${L.map(escH).join(', ')}. On les retire.`
+            : `Une fois les rangs 0${r > 1 ? ` à ${r - 1}` : ''} retirés, ${L.length > 1 ? 'les sommets' : 'le sommet'} <strong>${L.map(escH).join(', ')}</strong> ${L.length > 1 ? "n'ont" : "n'a"} plus de prédécesseur : rang ${r}.`,
+          table: table(L), net: { nodes: states(L), arcs: {} } });
+      });
+      if (stuck.length) {
+        const cyc = findCircuit(stuck, arcs);
+        const nodes = states([]); cyc.forEach(v => { nodes[v] = { cls: 'bad' }; });
+        const as = {}; arcsOfPath(arcs, cyc).forEach(k => { as[k] = { cls: 'bad' }; });
+        push({ group, phase: 'Calcul des rangs', title: 'Blocage : le graphe contient un circuit',
+          desc: `Chacun des sommets restants ${setTxt(stuck)} a encore un prédécesseur parmi eux : aucun ne peut recevoir de rang. Il existe donc un <strong>circuit</strong> : ${MONO(pathTxt(cyc))}.`,
+          table: table([]), net: { nodes, arcs: as } });
+        return { stuck, cyc };
+      }
+      return { layers, rank: got, stuck };
+    }
+
+    // =========================================================================
+    // 10. PLUS COURT CHEMIN : DIJKSTRA, BELLMAN-FORD, RANGS
+    // =========================================================================
+    const ALGO_NAME = { dijkstra: 'Dijkstra', bf: 'Bellman-Ford', rangs: 'Rangs', long: 'Rangs (plus long chemin)' };
+
+    function algoChoice(P) {
+      const neg = P.arcs.find(a => a.l.isNeg());
+      const cyclic = computeRanks(P.V, P.arcs).stuck.length > 0;
+      const why = {
+        dijkstra: neg ? `interdit : l'arc (${escH(neg.i)}, ${escH(neg.j)}) a une longueur négative` : 'toutes les longueurs sont positives ou nulles',
+        bf: 'accepte des longueurs quelconques et détecte les circuits absorbants',
+        rangs: cyclic ? 'impossible : le graphe contient un circuit' : 'le graphe est sans circuit',
+        long: cyclic ? 'impossible : le graphe contient un circuit' : 'graphe sans circuit : on remplace min par max',
+      };
+      const ok = { dijkstra: !neg, bf: true, rangs: !cyclic, long: !cyclic };
+      const best = !cyclic ? 'rangs' : !neg ? 'dijkstra' : 'bf';
+      const sentence = { rangs: 'Le graphe est sans circuit : on applique la méthode des rangs.', dijkstra: 'Le graphe contient un circuit et toutes les longueurs sont positives ou nulles : on applique Dijkstra.', bf: 'Le graphe contient un circuit et une longueur négative : on applique Bellman-Ford.' }[best];
+      return { ok, why, best, sentence };
+    }
+
+    function solvePath(P) {
+      const { V, arcs, s, t } = P;
+      const ch = algoChoice(P);
+      const algo = P.algo === 'auto' ? ch.best : P.algo;
+      if (!ch.ok[algo]) throw new Error(`${ALGO_NAME[algo]} ${ch.why[algo].replace(/&[^;]+;/g, '')}.`);
+      const steps = [];
+      const push = st => steps.push(st);
+      const isMax = algo === 'long';
+      let out;
+      const justif = P.algo === 'auto' ? ch.sentence : algo === 'dijkstra' ? 'Toutes les longueurs sont positives ou nulles : on peut appliquer Dijkstra.' : algo === 'bf' ? 'Bellman-Ford accepte des longueurs de signe quelconque.' : isMax ? 'Le graphe est sans circuit : la méthode des rangs donne aussi le plus long chemin (min devient max).' : 'Le graphe est sans circuit : on applique la méthode des rangs.';
+      if (algo === 'dijkstra') out = runDijkstra(P, push, justif);
+      else if (algo === 'bf') out = runBellman(P, push, justif);
+      else out = runRanks(P, push, justif, isMax);
+      finishPath(P, push, out, isMax, algo, justif);
+      return { steps, algo };
+    }
+
+    function runDijkstra({ V, arcs, s, t }, push, justif) {
+      const pi = {}, pred = {}, fixed = [], rows = [];
+      V.forEach(v => { pi[v] = null; }); pi[s] = ZERO;
+      const cols = V.filter(v => v !== s);
+      const cellTxt = v => (pi[v] === null ? '∞' : `${pi[v].format()} <span class="g-pred">(${escH(pred[v])})</span>`);
+      const rowNow = (label, X, hl = {}) => [{ t: `<strong>${escH(label)}</strong>` }, ...cols.map(v => (v === X ? { t: 'fixé', c: 'g-fix' } : fixed.includes(v) ? { t: '' } : { t: cellTxt(v), c: hl[v] || '' }))];
+      const head = ['Sommet fixé', ...cols.map(v => `π(${escH(v)})`)];
+      const table = extra => gTable(head, extra ? [...rows, extra] : rows, 'Chaque case : valeur π et, entre parenthèses, le prédécesseur.');
+      const net = (cur, arcSt = {}) => {
+        const nodes = {}, as = {};
+        V.forEach(v => { nodes[v] = { cls: v === cur ? 'cur' : fixed.includes(v) ? 'done' : pi[v] !== null ? 'cand' : '', top: fInf(pi[v]) }; });
+        V.forEach(v => { if (pred[v]) as[arcs.findIndex(a => a.i === pred[v] && a.j === v)] = { cls: 'tree' }; });
+        return { nodes, arcs: { ...as, ...arcSt } };
+      };
+      push({ group: 'init', phase: 'Dijkstra • Initialisation', title: `Initialisation : π(${s}) = 0`,
+        desc: `${justif}<br>On pose ${MONO(`π(${escH(s)}) = 0`)} et π(j) = +∞ pour les autres sommets. Aucun sommet n'est encore fixé.`,
+        note: `π(j) est la longueur du meilleur chemin de ${escH(s)} à j trouvé <strong>jusqu'ici</strong>. Elle ne peut que diminuer, puis devient définitive quand j est fixé.`,
+        table: table(rowNow('départ', null)), net: net(null) });
+      let stop = '';
+      for (let k = 1; ; k++) {
+        const cand = V.filter(v => !fixed.includes(v) && pi[v] !== null);
+        const left = V.filter(v => !fixed.includes(v));
+        if (!left.length) { stop = 'Tous les sommets sont fixés.'; break; }
+        if (!cand.length) {
+          stop = `Les sommets restants ${setTxt(left)} valent +∞ : ils sont inaccessibles depuis ${escH(s)}.`;
+          push({ group: `k${k}`, phase: 'Dijkstra • Arrêt', title: 'Arrêt : les sommets restants sont inaccessibles', desc: stop, table: table(), net: net(null) });
+          break;
+        }
+        let X = cand[0];
+        cand.forEach(v => { if (pi[v].cmp(pi[X]) < 0) X = v; });
+        const tie = cand.filter(v => pi[v].cmp(pi[X]) === 0);
+        const minTxt = `min { ${cand.map(v => `π(${escH(v)}) = ${pi[v].format()}`).join(' ; ')} } = ${pi[X].format()}`;
+        const lastHl = rows.length && X !== s ? gTable(head, [...rows.slice(0, -1), rows[rows.length - 1].map((c, q) => (q > 0 && cols[q - 1] === X ? { ...c, c: 'hl-o' } : c))]) : table();
+        fixed.push(X);
+        const outA = arcs.filter(a => a.i === X), useful = outA.filter(a => !fixed.includes(a.j));
+        const isEnd = X === t;
+        push({ group: `k${k}`, phase: `Dijkstra • Étape ${k} • Choix`, title: `On fixe le sommet ${X} : π(${X}) = ${pi[X].format()}`,
+          formula: minTxt,
+          desc: `Parmi les sommets non fixés, <strong>${escH(X)}</strong> a la plus petite valeur : elle devient <strong>définitive</strong>.${tie.length > 1 ? ` (Égalité entre ${tie.map(escH).join(', ')} : l'ordre est sans importance, on prend le premier.)` : ''} ${isEnd ? `C'est la destination : <strong>arrêt</strong>.` : useful.length ? `On relâche ensuite les arcs sortants vers ${useful.map(a => escH(a.j)).join(', ')}.` : `Aucun arc ne sort de ${escH(X)} vers un sommet non fixé : rien à relâcher.`}`,
+          note: k === 1 ? `Pourquoi définitive ? Tout autre chemin vers ${escH(X)} passerait par un sommet non fixé, de valeur au moins π(${escH(X)}), et les longueurs sont positives ou nulles.` : null,
+          table: rows.length ? lastHl : table(rowNow('départ', null)), net: net(X) });
+        if (isEnd) { stop = `La destination ${escH(t)} est fixée.`; break; }
+        if (fixed.length === V.length) { stop = 'Tous les sommets sont fixés.'; break; }
+        useful.forEach(a => {
+          const old = pi[a.j], c = pi[X].add(a.l), better = old === null || c.cmp(old) < 0, same = old !== null && c.cmp(old) === 0;
+          if (better) { pi[a.j] = c; pred[a.j] = X; }
+          push({ group: `k${k}`, phase: `Dijkstra • Étape ${k} • Relâchement`, title: `Relâcher l'arc (${X}, ${a.j})`,
+            formula: `π(${escH(X)}) + l(${escH(X)}, ${escH(a.j)}) = ${pi[X].format()} + ${fmtParen(a.l)} = ${c.format()} ${better ? '&lt;' : same ? '=' : '&gt;'} ${fInf(old)} = π(${escH(a.j)})`,
+            desc: better ? `Passer par ${escH(X)} <strong>améliore</strong> ${escH(a.j)} : π(${escH(a.j)}) = ${c.format()} et pred(${escH(a.j)}) = ${escH(X)}.` : same ? `Même longueur : on ne change rien, mais il existe <strong>un autre chemin aussi court</strong> vers ${escH(a.j)}, qui passe par ${escH(X)}.` : `Passer par ${escH(X)} n'améliore pas ${escH(a.j)} : on ne change rien.`,
+            table: table(rowNow(X, X, { [a.j]: better ? 'hl-g' : 'hl-o' })), net: net(X, { [arcs.indexOf(a)]: { cls: better ? 'act' : 'dim' } }) });
+        });
+        rows.push(rowNow(X, X));
+      }
+      return { pi, pred, table: table(), stop };
+    }
+
+    function runBellman({ V, arcs, s, t }, push, justif) {
+      const N = V.length;
+      const lv = [null], pr = [null];
+      const p1 = {}, d1 = {};
+      V.forEach(v => { const a = arcs.find(q => q.i === s && q.j === v); p1[v] = v === s ? ZERO : a ? a.l : null; d1[v] = v !== s && a ? s : null; });
+      lv.push(p1); pr.push(d1);
+      const head = ['m', ...V.map(v => `π<sub>m</sub>(${escH(v)})`)];
+      const cell = (m, v, c) => ({ t: lv[m][v] === null ? '∞' : `${lv[m][v].format()}${pr[m][v] ? ` <span class="g-pred">(${escH(pr[m][v])})</span>` : ''}`, c });
+      const table = (upto, partial, hl) => gTable(head, Array.from({ length: upto }, (_, k) => [{ t: `<strong>${k + 1}</strong>` }, ...V.map((v, q) => (partial !== undefined && k + 1 === upto && q > partial ? { t: '·', c: 'g-mute' } : cell(k + 1, v, hl ? hl(k + 1, v) : '')))]), 'Une ligne par valeur de m ; le prédécesseur est entre parenthèses.');
+      const net = (m, cur, arcSt = {}, prev) => {
+        const nodes = {}, as = {};
+        V.forEach(v => { nodes[v] = { cls: v === cur ? 'cur' : lv[m][v] !== null ? 'cand' : '', top: fInf((prev && v !== cur ? lv[m - 1] : lv[m])[v]) }; if (pr[m][v] && !prev) as[arcs.findIndex(a => a.i === pr[m][v] && a.j === v)] = { cls: 'tree' }; });
+        return { nodes, arcs: { ...as, ...arcSt } };
+      };
+      push({ group: 'm1', phase: 'Bellman-Ford • Initialisation', title: "m = 1 : chemins d'au plus un arc",
+        desc: `${justif}<br>${MONO(`π₁(${escH(s)}) = 0`)}, π₁(j) = l(${escH(s)}, j) si l'arc existe, +∞ sinon.`,
+        note: `π<sub>m</sub>(j) est la longueur du meilleur chemin de ${escH(s)} à j utilisant <strong>au plus m arcs</strong>. Avec N = ${N} sommets, un chemin sans circuit a au plus N − 1 = ${N - 1} arcs.`,
+        table: table(1), net: net(1) });
+      for (let m = 1; m < N; m++) {
+        const np = {}, nd = {};
+        V.forEach(v => { np[v] = lv[m][v]; nd[v] = pr[m][v]; });
+        lv.push(np); pr.push(nd);
+        const changed = [];
+        V.forEach((j, q) => {
+          const inc = arcs.filter(a => a.j === j), fin = inc.filter(a => lv[m][a.i] !== null);
+          let best = lv[m][j], from = null;
+          fin.forEach(a => { const c = lv[m][a.i].add(a.l); if (best === null || c.cmp(best) < 0) { best = c; from = a.i; } });
+          if (from !== null) { np[j] = best; nd[j] = from; changed.push(j); }
+          const sub = x => `π<sub>${m}</sub>(${escH(x)})`;
+          const formula = `π<sub>${m + 1}</sub>(${escH(j)}) = min { ${[sub(j), ...fin.map(a => `${sub(a.i)} + ${fmtParen(a.l)}`)].join(' ; ')} } = min { ${[fInf(lv[m][j]), ...fin.map(a => `${lv[m][a.i].format()} + ${fmtParen(a.l)} = ${lv[m][a.i].add(a.l).format()}`)].join(' ; ')} } = <strong>${fInf(best)}</strong>`;
+          const as = {}; fin.forEach(a => { as[arcs.indexOf(a)] = { cls: a.i === from ? 'act' : 'dim2' }; });
+          push({ group: `m${m + 1}`, phase: `Bellman-Ford • m = ${m + 1}`, title: `Calcul de π${subIndex(m + 1)}(${j})`, formula,
+            desc: from !== null ? `Arriver à ${escH(j)} par le dernier arc (${escH(from)}, ${escH(j)}) est meilleur : la valeur passe de ${fInf(lv[m][j])} à <strong>${best.format()}</strong>.` : !inc.length ? `${escH(j)} n'a aucun prédécesseur : la valeur est recopiée.` : !fin.length ? `Tous les prédécesseurs de ${escH(j)} valent encore +∞ : la valeur est recopiée.` : 'On garde l\'ancien chemin : aucun dernier arc ne fait mieux.',
+            table: table(m + 1, q, (mm, v) => (mm === m + 1 && v === j ? 'hl-g' : mm === m && (v === j || fin.some(a => a.i === v)) ? 'hl-o' : '')), net: net(m + 1, j, as, true) });
+        });
+        const last = m + 1 === N;
+        if (!changed.length) {
+          push({ group: `t${m + 1}`, phase: `Bellman-Ford • Test après m = ${m + 1}`, title: `π${subIndex(m + 1)} = π${subIndex(m)} : arrêt`, desc: `Aucune valeur n'a changé entre les lignes ${m} et ${m + 1} : elles sont <strong>définitives</strong>.`, table: table(m + 1, undefined, mm => (mm >= m ? 'hl-g' : '')), net: net(m + 1) });
+          return { pi: np, pred: nd, table: table(m + 1), stop: `π<sub>${m + 1}</sub> = π<sub>${m}</sub>.` };
+        }
+        if (!last) {
+          push({ group: `t${m + 1}`, phase: `Bellman-Ford • Test après m = ${m + 1}`, title: `La ligne m = ${m + 1} a changé : on continue`, desc: `${changed.length > 1 ? 'Les valeurs de' : 'La valeur de'} ${changed.map(escH).join(', ')} ${changed.length > 1 ? 'ont' : 'a'} diminué : on calcule la ligne suivante.`, table: table(m + 1, undefined, (mm, v) => (mm === m + 1 && changed.includes(v) ? 'hl-g' : '')), net: net(m + 1) });
+          continue;
+        }
+        // une valeur change encore à m = N : circuit absorbant
+        let v = changed[0]; const walk = [v];
+        for (let mm = N; mm > 1; mm--) { const a = lv[mm][v], b = lv[mm - 1][v]; if (b === null || a.cmp(b) !== 0) { v = pr[mm][v]; walk.push(v); } }
+        if (v !== s && pr[1][v]) walk.push(s);
+        walk.reverse();
+        let cyc = null;
+        for (let i = 0; i < walk.length && !cyc; i++) for (let k = i + 1; k < walk.length; k++) if (walk[i] === walk[k]) { cyc = walk.slice(i, k + 1); break; }
+        const ks = arcsOfPath(arcs, cyc);
+        const len = ks.reduce((q, k) => q.add(arcs[k].l), ZERO);
+        const as = {}, nodes = net(N).nodes; ks.forEach(k => { as[k] = { cls: 'bad' }; }); cyc.forEach(x => { nodes[x].cls = 'bad'; });
+        push({ group: 'neg', phase: 'Bellman-Ford • Circuit absorbant', title: `Une valeur change encore à m = N = ${N}`,
+          formula: `${pathTxt(cyc)} : ${ks.map(k => fmtParen(arcs[k].l)).join(' + ')} = ${len.format()} &lt; 0`,
+          desc: `Un chemin sans circuit a au plus ${N - 1} arcs. Comme ${changed.map(escH).join(', ')} ${changed.length > 1 ? 'diminuent' : 'diminue'} encore avec ${N} arcs, il existe un <strong>circuit absorbant</strong> accessible depuis ${escH(s)}.`,
+          table: table(N, undefined, (mm, x) => (mm === N && changed.includes(x) ? 'hl-r' : '')), net: { nodes, arcs: as } });
+        return { pi: np, pred: nd, table: table(N), neg: { cyc, len }, stop: '' };
+      }
+      return { pi: p1, pred: d1, table: table(1), stop: '' };
+    }
+
+    function runRanks({ V, arcs, s, t }, push, justif, isMax) {
+      push({ group: 'intro', phase: 'Rangs • Principe', title: 'Méthode des rangs', desc: `${justif}<br>Première partie : calculer les rangs. Deuxième partie : calculer les valeurs π par rang croissant. Un arc va toujours d'un rang plus petit à un rang plus grand, donc les prédécesseurs sont toujours déjà traités.`, table: gTable(['Sommet', 'Prédécesseurs'], V.map(v => [`<strong>${escH(v)}</strong>`, arcs.filter(a => a.j === v).map(a => escH(a.i)).join(', ') || '—'])), net: { nodes: {}, arcs: {} } });
+      const { rank, layers } = rankSteps(V, arcs, push, 'rangs');
+      const order = layers.flat();
+      const pi = {}, pred = {}, done = [];
+      const word = isMax ? 'max' : 'min';
+      const table = hl => gTable(['Sommet', ...order.map(escH)], [
+        ['<strong>Rang</strong>', ...order.map(v => rank[v])],
+        ['<strong>π</strong>', ...order.map(v => ({ t: done.includes(v) ? fInf(pi[v], isMax) : '', c: hl ? hl(v) : '' }))],
+        ['<strong>pred</strong>', ...order.map(v => ({ t: done.includes(v) ? (pred[v] ? pred[v].map(escH).join(', ') : '—') : '' }))]]);
+      const net = (cur, arcSt = {}) => {
+        const nodes = {}, as = {};
+        V.forEach(v => { nodes[v] = done.includes(v) ? { cls: v === cur ? 'cur' : 'done', top: fInf(pi[v], isMax) } : {}; (pred[v] || []).forEach(p => { as[arcs.findIndex(a => a.i === p && a.j === v)] = { cls: 'tree' }; }); });
+        return { nodes, arcs: { ...as, ...arcSt } };
+      };
+      order.forEach(v => {
+        const inc = arcs.filter(a => a.j === v);
+        const fin = inc.filter(a => pi[a.i]);
+        done.push(v);
+        const as = {}; let formula = null, desc;
+        if (v === s) { pi[v] = ZERO; formula = `π(${escH(s)}) = 0`; desc = `${escH(s)} est le sommet de départ.`; }
+        else if (!fin.length) { pi[v] = null; desc = `${escH(v)} n'est atteint par aucun chemin partant de ${escH(s)} : π(${escH(v)}) = ${isMax ? '−∞' : '+∞'}.`; }
+        else {
+          let best = null;
+          fin.forEach(a => { const c = pi[a.i].add(a.l); if (best === null || (isMax ? c.cmp(best) > 0 : c.cmp(best) < 0)) best = c; });
+          pi[v] = best; pred[v] = fin.filter(a => pi[a.i].add(a.l).cmp(best) === 0).map(a => a.i);
+          fin.forEach(a => { as[arcs.indexOf(a)] = { cls: pred[v].includes(a.i) ? 'act' : 'dim2' }; });
+          formula = `π(${escH(v)}) = ${word} { ${fin.map(a => `π(${escH(a.i)}) + ${fmtParen(a.l)}`).join(' ; ')} } = ${word} { ${fin.map(a => pi[a.i].add(a.l).format()).join(' ; ')} } = <strong>${best.format()}</strong>`;
+          desc = pred[v].length > 1 ? `Égalité : ${pred[v].map(escH).join(' et ')} réalisent le ${isMax ? 'maximum' : 'minimum'}. On garde <strong>tous</strong> ces prédécesseurs.` : `Le ${isMax ? 'maximum' : 'minimum'} est atteint en venant de <strong>${escH(pred[v][0])}</strong> : pred(${escH(v)}) = ${escH(pred[v][0])}.`;
+        }
+        push({ group: `r${rank[v]}`, phase: `Rangs • Valeurs • Rang ${rank[v]}`, title: `Valeur du sommet ${v}`, formula, desc, table: table(x => (x === v ? 'hl-g' : fin.some(a => a.i === x) && v !== s ? 'hl-o' : '')), net: net(v, as) });
+      });
+      return { pi, pred, table: table(), stop: '' };
+    }
+
+    function finishPath(P, push, out, isMax, algo, justif) {
+      const { V, arcs, s, t } = P;
+      const adj = isMax ? 'long' : 'court';
+      let bad = new Set(), pi = out.pi;
+      if (!isMax) { const q = silentShortest(V, arcs, s); bad = q.bad; if (!bad.size) pi = q.pi; }
+      const nodes = {}, as = {};
+      const one = j => {
+        if (bad.has(j)) return { html: `Le circuit absorbant ${MONO(pathTxt(out.neg.cyc))} permet d'aller de ${escH(s)} à ${escH(j)} : en le parcourant un nombre arbitraire de fois, la longueur tend vers −∞. <strong>Il n'existe pas de plus court chemin de ${escH(s)} à ${escH(j)}.</strong>`, val: '−∞', paths: [] };
+        if (pi[j] === null) return { html: `<strong>Il n'existe aucun chemin de ${escH(s)} à ${escH(j)}.</strong>`, val: isMax ? '−∞' : '+∞', paths: [] };
+        const { list, more } = optimalPaths(arcs, s, j, pi);
+        const sum = p => arcsOfPath(arcs, p).map(k => fmtParen(arcs[k].l)).join(' + ') || '0';
+        const html = list.length === 1
+          ? `Un plus ${adj} chemin de ${escH(s)} à ${escH(j)} est <strong>${pathTxt(list[0])}</strong>, de longueur ${MONO(`${sum(list[0])} = <strong>${pi[j].format()}</strong>`)}. Il est <strong>unique</strong>.`
+          : `Il existe ${more ? 'plus de ' : ''}<strong>${list.length} plus ${adj}s chemins</strong> de ${escH(s)} à ${escH(j)}, tous de longueur <strong>${pi[j].format()}</strong> (égalité entre prédécesseurs) :<br>${list.map(p => MONO(`${pathTxt(p)} &nbsp;(${sum(p)})`)).join('<br>')}`;
+        return { html, val: pi[j].format(), paths: list };
+      };
+      V.forEach(v => { nodes[v] = { cls: bad.has(v) ? 'bad' : '', top: bad.has(v) ? '−∞' : fInf(out.pi[v], isMax) }; });
+      let body, box = '', head;
+      if (t) {
+        const r = one(t);
+        r.paths.forEach((p, q) => { arcsOfPath(arcs, p).forEach(k => { if (!as[k]) as[k] = { cls: q ? 'alt' : 'path' }; }); p.forEach(v => { nodes[v].cls = 'path'; }); });
+        if (bad.has(t)) arcsOfPath(arcs, out.neg.cyc).forEach(k => { as[k] = { cls: 'bad' }; });
+        if (r.paths.length && r.paths[0].length > 1) body = `<p class="res-p"><strong>Lecture :</strong> on part de ${escH(t)} et on remonte les prédécesseurs : ${MONO(r.paths[0].slice().reverse().map(escH).join(' ← '))}, puis on inverse.</p>`;
+        else body = '';
+        if (out.neg && !bad.has(t)) body += `<p class="res-p">Le circuit absorbant ${MONO(pathTxt(out.neg.cyc))} existe, mais il ne permet pas d'atteindre ${escH(t)} : la valeur π(${escH(t)}) reste valable.</p>`;
+        box = modelBox(`${justif} ${out.stop} ${r.html}`);
+        head = { label: `π(${escH(t)})`, val: r.val, bad: !r.paths.length };
+      } else {
+        const others = V.filter(v => v !== s);
+        V.forEach(v => { if (!nodes[v].cls) nodes[v].cls = out.pi[v] ? 'path' : ''; });
+        const rs = others.map(j => [j, one(j)]);
+        rs.forEach(([, r]) => r.paths.forEach(p => arcsOfPath(arcs, p).forEach(k => { as[k] = { cls: 'path' }; })));
+        body = gTable(['Destination', 'Longueur', `Plus ${adj}s chemins`], rs.map(([j, r]) => [`<strong>${escH(j)}</strong>`, r.val, { t: r.paths.map(pathTxt).join('<br>') || (r.val === '−∞' && !isMax ? 'circuit absorbant' : 'aucun chemin'), c: 'g-left' }]));
+        box = modelBox(`${justif} ${out.stop} Les plus ${adj}s chemins issus de ${escH(s)} sont : ${rs.map(([j, r]) => (r.paths.length ? `${pathTxt(r.paths[0])} (${r.val})` : `${escH(j)} : ${r.val === '−∞' && !isMax ? 'pas de plus court chemin (circuit absorbant)' : 'aucun chemin'}`)).join(' ; ')}.`);
+        head = { label: 'Départ', val: escH(s), bad: false };
+      }
+      push({ group: 'fin', phase: `${ALGO_NAME[algo]} • Conclusion`, title: 'Résultat et conclusion', desc: out.neg ? 'Un circuit absorbant a été détecté.' : `Les valeurs π sont définitives. ${out.stop}`, table: out.table, net: { nodes, arcs: as },
+        result: { title: `Plus ${adj} chemin`, head, html: body + box } });
+    }
+
+    // =========================================================================
+    // 11. PLANIFICATION DE PROJETS (graphe potentiel-tâches)
+    // =========================================================================
+    const P0 = '0', PF = 'Fin';
+    function planGraph(tasks) {
+      const V = [P0, ...tasks.map(q => q.name), PF], dur = { [P0]: ZERO, [PF]: ZERO }, arcs = [];
+      tasks.forEach(q => { dur[q.name] = q.p; });
+      tasks.forEach(q => { if (!q.preds.length) arcs.push({ i: P0, j: q.name, l: ZERO }); else q.preds.forEach(k => arcs.push({ i: k, j: q.name, l: dur[k] })); });
+      tasks.forEach(q => { if (!tasks.some(r => r.preds.includes(q.name))) arcs.push({ i: q.name, j: PF, l: q.p }); });
+      return { V, arcs, dur };
+    }
+    // Plus long chemin 0 → Fin (éventuellement en évitant X) ; null si aucun
+    function longestTo(V, arcs, skip) {
+      const W = V.filter(v => v !== skip), A = arcs.filter(a => a.i !== skip && a.j !== skip);
+      const { layers } = computeRanks(W, A), pi = {};
+      layers.flat().forEach(v => { pi[v] = v === P0 ? ZERO : null; A.forEach(a => { if (a.j === v && pi[a.i]) { const c = pi[a.i].add(a.l); if (!pi[v] || c.cmp(pi[v]) > 0) pi[v] = c; } }); });
+      return pi;
+    }
+
+    function solvePlan({ tasks }) {
+      const { V, arcs, dur } = planGraph(tasks);
+      const steps = [], push = st => steps.push(st);
+      push({ group: 'g', phase: 'Planification • Graphe', title: 'Graphe potentiel-tâches',
+        desc: `Un sommet par tâche, un arc (i, j) de longueur p<sub>i</sub> si i précède j. On ajoute un début <strong>0</strong> (relié aux tâches sans prédécesseur) et une fin <strong>Fin</strong>, notée n + 1 dans le cours (reliée aux tâches sans successeur), de durées nulles.`,
+        note: 'La durée minimale du projet est la longueur du plus <strong>long</strong> chemin de 0 à Fin : le chemin critique.',
+        table: gTable(['Tâche', 'Durée pᵢ', 'Prédécesseurs', 'Successeurs'], tasks.map(q => [`<strong>${escH(q.name)}</strong>`, q.p.format(), q.preds.map(escH).join(', ') || '—', tasks.filter(r => r.preds.includes(q.name)).map(r => escH(r.name)).join(', ') || 'Fin'])), net: { nodes: {}, arcs: {} } });
+      const rk = rankSteps(V, arcs, push, 'rangs');
+      if (rk.stuck.length) {
+        const st = steps[steps.length - 1];
+        st.result = { title: 'Projet irréalisable', head: { label: 'Circuit', val: pathTxt(rk.cyc), bad: true }, html: modelBox(`Le graphe des tâches contient le circuit ${pathTxt(rk.cyc)}. Les antériorités sont contradictoires : le projet est <strong>irréalisable</strong>.`) };
+        return { steps };
+      }
+      const order = rk.layers.flat(), t = {}, T = {}, m = {}, ml = {};
+      const succ = v => arcs.filter(a => a.i === v), pre = v => arcs.filter(a => a.j === v);
+      const table = hl => { const line = (lab, o, key) => [`<strong>${lab}</strong>`, ...order.map(v => ({ t: o[v] === undefined ? '' : o[v].format(), c: hl ? hl(key, v) || '' : '' }))];
+        return gTable(['', ...order.map(escH)], [['<strong>Rang</strong>', ...order.map(v => rk.rank[v])], line('pᵢ', dur, 'p'), line('tᵢ (au plus tôt)', t, 't'), line('Tᵢ (au plus tard)', T, 'T'), line('mᵢ (marge totale)', m, 'm'), line('mlᵢ (marge libre)', ml, 'ml')]); };
+      const top = v => (t[v] === undefined ? undefined : `${t[v].format()} | ${T[v] === undefined ? '·' : T[v].format()}`);
+      const net = (cur, arcSt = {}) => { const nodes = {}; V.forEach(v => { nodes[v] = { cls: v === cur ? 'cur' : t[v] === undefined ? '' : 'cand', top: top(v) }; if (T[v] !== undefined && v !== cur) nodes[v].cls = 'done'; }); return { nodes, arcs: arcSt }; };
+      order.forEach(v => {
+        const inc = pre(v); let f;
+        if (v === P0) { t[v] = ZERO; f = 't(0) = 0'; }
+        else { t[v] = inc.map(a => t[a.i].add(a.l)).reduce((x, y) => (y.cmp(x) > 0 ? y : x)); f = `t(${escH(v)}) = max { ${inc.map(a => `t(${escH(a.i)}) + p(${escH(a.i)}) = ${t[a.i].format()} + ${a.l.format()}`).join(' ; ')} } = max { ${inc.map(a => t[a.i].add(a.l).format()).join(' ; ')} } = <strong>${t[v].format()}</strong>`; }
+        const as = {}; inc.forEach(a => { as[arcs.indexOf(a)] = { cls: t[a.i].add(a.l).cmp(t[v]) === 0 ? 'act' : 'dim2' }; });
+        push({ group: 'tot', phase: 'Planification • Dates au plus tôt', title: `Au plus tôt : ${v}`, formula: f,
+          desc: v === P0 ? 'Le projet commence à la date 0. On avance par rang croissant.' : v === PF ? `La fin attend toutes les tâches : la durée minimale du projet est <strong>${t[v].format()}</strong>.` : inc.length > 1 ? `${escH(v)} attend la fin de <strong>tous</strong> ses prédécesseurs, donc du plus tardif.` : `${escH(v)} commence dès que ${inc[0].i === P0 ? 'le projet démarre' : `${escH(inc[0].i)} est terminée`}.`,
+          table: table((k, x) => (k === 't' && x === v ? 'hl-g' : (k === 't' || k === 'p') && inc.some(a => a.i === x) ? 'hl-o' : '')), net: net(v, as) });
+      });
+      order.slice().reverse().forEach(v => {
+        const out = succ(v); let f;
+        if (v === PF) { T[v] = t[v]; f = `T(Fin) = t(Fin) = ${t[v].format()}`; }
+        else { T[v] = out.map(a => T[a.j].sub(a.l)).reduce((x, y) => (y.cmp(x) < 0 ? y : x)); f = `T(${escH(v)}) = min { ${out.map(a => `T(${escH(a.j)}) − p(${escH(v)}) = ${T[a.j].format()} − ${a.l.format()}`).join(' ; ')} } = min { ${out.map(a => T[a.j].sub(a.l).format()).join(' ; ')} } = <strong>${T[v].format()}</strong>`; }
+        const as = {}; out.forEach(a => { as[arcs.indexOf(a)] = { cls: T[a.j].sub(a.l).cmp(T[v]) === 0 ? 'act' : 'dim2' }; });
+        push({ group: 'tard', phase: 'Planification • Dates au plus tard', title: `Au plus tard : ${v}`, formula: f,
+          desc: v === PF ? 'On ne veut pas retarder la fin. On recule par rang décroissant.' : v === P0 ? '<strong>Contrôle :</strong> on doit retrouver T(0) = 0.' : `${escH(v)} doit être finie quand son successeur le plus pressé doit commencer. On retire la durée de <strong>${escH(v)}</strong> elle-même.`,
+          table: table((k, x) => (k === 'T' && x === v ? 'hl-g' : (k === 'T' && out.some(a => a.j === x)) || (k === 'p' && x === v && v !== PF) ? 'hl-o' : '')), net: net(v, as) });
+      });
+      order.forEach(v => { m[v] = T[v].sub(t[v]); });
+      push({ group: 'marges', phase: 'Planification • Marges totales', title: 'Marge totale : mᵢ = Tᵢ − tᵢ', formula: tasks.map(q => `m(${escH(q.name)}) = ${T[q.name].format()} − ${t[q.name].format()} = ${m[q.name].format()}`).join(' ; '),
+        desc: 'Retard possible de la tâche i <strong>sans retarder le projet</strong>. Les tâches critiques ont une marge totale nulle.', note: 'Les marges totales ne s\'additionnent pas : deux tâches d\'un même chemin partagent la même marge.', table: table(k => (k === 'm' ? 'hl-g' : '')), net: net(null) });
+      order.forEach(v => { ml[v] = v === PF ? ZERO : succ(v).map(a => t[a.j].sub(t[v]).sub(a.l)).reduce((x, y) => (y.cmp(x) < 0 ? y : x)); });
+      push({ group: 'marges', phase: 'Planification • Marges libres', title: 'Marge libre : mlᵢ = min (tⱼ − tᵢ − pᵢ)', formula: tasks.map(q => `ml(${escH(q.name)}) = ${succ(q.name).length > 1 ? 'min { ' : ''}${succ(q.name).map(a => `${t[a.j].format()} − ${t[q.name].format()} − ${a.l.format()}`).join(' ; ')}${succ(q.name).length > 1 ? ' }' : ''} = ${ml[q.name].format()}`).join(' ;&nbsp; '),
+        desc: 'Retard possible de i <strong>sans retarder le début au plus tôt d\'aucun successeur</strong>. Contrôle : 0 ≤ mlᵢ ≤ mᵢ.', table: table(k => (k === 'ml' ? 'hl-g' : '')), net: net(null) });
+      const D = t[PF], crit = optimalPaths(arcs, P0, PF, t);
+      const as = {}, nodes = {};
+      V.forEach(v => { nodes[v] = { cls: m[v].isZero() ? 'crit' : '', top: top(v) }; });
+      crit.list.forEach(p => arcsOfPath(arcs, p).forEach(k => { as[k] = { cls: 'crit' }; }));
+      const ctasks = tasks.filter(q => m[q.name].isZero()).map(q => q.name);
+      const cp = crit.list.map(pathTxt);
+      push({ group: 'fin', phase: 'Planification • Conclusion', title: 'Chemin critique et durée minimale', formula: crit.list.map(p => `${pathTxt(p)} : ${p.filter(v => v !== P0 && v !== PF).map(v => dur[v].format()).join(' + ')} = ${D.format()}`).join('<br>'),
+        desc: 'Les tâches de marge totale nulle forment un ou plusieurs chemins de 0 à Fin.', table: table((k, v) => (m[v].isZero() ? 'hl-r' : '')), net: { nodes, arcs: as },
+        result: { title: 'Durée minimale du projet', head: { label: 'Durée', val: D.format() }, whatIf: true,
+          html: modelBox(`La durée minimale du projet est de <strong>${D.format()}</strong>. ${cp.length > 1 ? `Les ${crit.more ? 'premiers ' : ''}chemins critiques sont ${cp.join(' ; ')}` : `L'unique chemin critique est ${cp[0]}`}. Les tâches critiques sont ${ctasks.map(escH).join(', ')}.`) } });
+      return { steps, plan: { V, arcs, dur, t, T, m, ml, D, tasks } };
+    }
+
+    // Effet de la modification d'une seule tâche
+    function planWhatIf(pl, X, d, sign) {
+      const mX = pl.m[X], D = pl.D;
+      if (d.isNeg()) throw new Error('La variation doit être positive.');
+      if (sign > 0) {
+        const gain = d.cmp(mX) > 0 ? d.sub(mX) : ZERO, nd = D.add(gain);
+        return { nd, html: `Le projet s'allonge de ${MONO(`max(0, d − m(${escH(X)})) = max(0, ${d.format()} − ${mX.format()}) = ${gain.format()}`)}. ${gain.isZero() ? `Comme d ≤ m(${escH(X)}), la durée reste <strong>${D.format()}</strong>.` : `Comme d &gt; m(${escH(X)}), la durée devient <strong>${nd.format()}</strong>.`}` };
+      }
+      if (d.cmp(pl.dur[X]) > 0) throw new Error(`On ne peut pas raccourcir ${X} de plus que sa durée (${pl.dur[X].format()}).`);
+      if (mX.isPos()) return { nd: D, html: `${escH(X)} n'est pas critique (marge totale ${mX.format()} &gt; 0) : <strong>aucun gain</strong>, la durée reste <strong>${D.format()}</strong>.` };
+      const l = longestTo(pl.V, pl.arcs, X)[PF], cut = D.sub(d);
+      const nd = l && l.cmp(cut) > 0 ? l : cut, gain = D.sub(nd);
+      const lp = l ? optimalPaths(pl.arcs.filter(a => a.i !== X && a.j !== X), P0, PF, longestTo(pl.V, pl.arcs, X)).list[0] : null;
+      return { nd, html: `${l ? `Le plus long chemin évitant ${escH(X)} est ${MONO(pathTxt(lp))}, de longueur ℓ = ${l.format()}. La nouvelle durée est ${MONO(`max(${D.format()} − ${d.format()} ; ${l.format()}) = ${nd.format()}`)}` : `Tout chemin passe par ${escH(X)} : la nouvelle durée est ${MONO(`${D.format()} − ${d.format()} = ${nd.format()}`)}`} : le gain est de <strong>${gain.format()}</strong>${gain.cmp(d) < 0 ? ` seulement (et non ${d.format()})` : ''}.` };
+    }
+
+    // =========================================================================
+    // 12. FLOT MAXIMAL (Ford-Fulkerson avec marquage)
+    // =========================================================================
+    function solveFlow({ V, arcs, s, t, start }) {
+      const steps = [], push = st => steps.push(st);
+      const n = arcs.length;
+      let f = arcs.map(a => (start === 'given' ? a.f0 : ZERO));
+      const phi = () => arcs.reduce((q, a, k) => (a.i === s ? q.add(f[k]) : a.j === s ? q.sub(f[k]) : q), ZERO);
+      const sat = k => f[k].cmp(arcs[k].c) >= 0;
+      const hist = [];
+      const flowTable = hl => gTable(['Arc', ...arcs.map(arcName), 'φ'], [['<strong>Capacité</strong>', ...arcs.map(a => a.c.format()), ''], ...hist.map((h, r) => [{ t: h.lab, c: 'g-left' }, ...h.f.map((x, k) => ({ t: x.format(), c: r === hist.length - 1 && hl && hl[k] ? hl[k] : x.cmp(arcs[k].c) >= 0 ? 'g-sat' : '' })), `<strong>${h.phi.format()}</strong>`])], '<span class="g-sat-key">souligné</span> : arc saturé (flot = capacité).');
+      const net = (nodes = {}, as = {}) => { const o = {}; arcs.forEach((a, k) => { o[k] = { cls: sat(k) ? 'sat' : '', label: `${f[k].format()}/${a.c.format()}`, ...(as[k] || {}) }; }); return { nodes, arcs: o }; };
+      const save = lab => hist.push({ lab, f: f.slice(), phi: phi() });
+      save(start === 'given' ? 'Flot donné' : 'Flot nul');
+      push({ group: 'init', phase: 'Flot • Départ', title: start === 'given' ? `Flot de départ donné : φ = ${phi().format()}` : 'Flot de départ : flot nul',
+        desc: start === 'given' ? 'Le flot saisi est réalisable : 0 ≤ f ≤ c sur chaque arc, et conservation en chaque sommet intermédiaire.' : 'On part du flot nul, qui est toujours réalisable. Sur chaque arc du graphe : <strong>flot / capacité</strong>.',
+        note: `Un flot est réalisable si 0 ≤ f(i, j) ≤ c(i, j) sur chaque arc et si le flot entrant égale le flot sortant en tout sommet autre que ${escH(s)} et ${escH(t)}.`, table: flowTable(), net: net() });
+      // 1) chemins directs
+      if (start === 'direct') {
+        for (let r = 1; ; r++) {
+          const seen = new Set([s]); let found = null;
+          const dfs = (v, p) => { if (v === t) { found = p; return true; } return arcs.some((a, k) => { if (a.i !== v || sat(k) || seen.has(a.j)) return false; seen.add(a.j); return dfs(a.j, [...p, k]); }); };
+          dfs(s, []);
+          if (!found) {
+            push({ group: 'direct', phase: 'Flot • Chemins directs', title: 'Plus aucun chemin direct non saturé', desc: `Tout chemin de ${escH(s)} à ${escH(t)} contient maintenant un arc saturé. <strong>Cela ne prouve pas que le flot est maximal</strong> : il faut faire le marquage.`, table: flowTable(), net: net() });
+            break;
+          }
+          const rest = found.map(k => arcs[k].c.sub(f[k])), dl = rest.reduce((x, y) => (y.cmp(x) < 0 ? y : x));
+          const p = [s, ...found.map(k => arcs[k].j)];
+          found.forEach(k => { f[k] = f[k].add(dl); });
+          save(`Chemin ${p.every(v => v.length === 1) ? escH(p.join('')) : pathTxt(p)} : Δ = ${dl.format()}`);
+          const as = {}, hl = {}, nd = {}; found.forEach(k => { as[k] = { cls: 'path' }; hl[k] = 'hl-g'; }); p.forEach(v => { nd[v] = { cls: 'path' }; });
+          push({ group: 'direct', phase: `Flot • Chemin direct ${r}`, title: `Chemin ${p.join(' → ')} : Δ = ${dl.format()}`, formula: `Δ = min { ${found.map((k, q) => `${arcs[k].c.format()} − ${f[k].sub(dl).format()} = ${rest[q].format()}`).join(' ; ')} } = <strong>${dl.format()}</strong>`,
+            desc: `Δ est la plus petite capacité restante sur le chemin. On l'ajoute à chaque arc : φ = <strong>${phi().format()}</strong>.`, table: flowTable(hl), net: net(nd, as) });
+        }
+      }
+      // 2) marquages
+      let marks, order;
+      for (let r = 1; ; r++) {
+        marks = { [s]: null }; order = [s];
+        const mTxt = v => (marks[v] === null ? 'départ' : `(${escH(marks[v].from)}, ${marks[v].sg}, ${marks[v].r.format()})`);
+        const mTable = cur => gTable(['Sommet', 'Marque', 'Signification'], order.map(v => [{ t: `<strong>${escH(v)}</strong>`, c: v === cur ? 'hl-g' : '' }, mTxt(v), { t: marks[v] === null ? 'la source est toujours marquée' : marks[v].sg === '+' ? `on peut ajouter ${marks[v].r.format()} sur ${arcName(arcs[marks[v].k])}` : `on peut retirer ${marks[v].r.format()} sur ${arcName(arcs[marks[v].k])}`, c: 'g-left' }]));
+        const nd = cur => { const o = {}; order.forEach(v => { o[v] = { cls: v === cur ? 'cur' : 'mark', top: marks[v] ? mTxt(v) : 'marqué' }; }); return o; };
+        const mk = () => { const o = {}; order.forEach(v => { if (marks[v]) o[marks[v].k] = { cls: marks[v].sg === '+' ? 'tree' : 'back' }; }); return o; };
+        push({ group: `mk${r}`, phase: `Flot • Marquage ${r}`, title: `On marque la source ${s}`, desc: `Depuis un sommet marqué i, on marque j par <strong>(i, +, c − f)</strong> si l'arc (i, j) n'est pas saturé, ou par <strong>(i, −, f)</strong> si l'arc (j, i) porte du flot.`, table: flowTable() + mTable(s), net: net(nd(s), {}) });
+        for (let q = 0; q < order.length && !(t in marks); q++) {
+          const i = order[q];
+          const tryMark = (j, k, sg, rr) => {
+            if (j in marks || t in marks) return;
+            marks[j] = { from: i, sg, r: rr, k }; order.push(j);
+            push({ group: `mk${r}`, phase: `Flot • Marquage ${r}`, title: `Depuis ${i}, on marque ${j}`, formula: `${escH(j)} (${escH(i)}, ${sg}, ${rr.format()})`,
+              desc: sg === '+' ? `L'arc ${arcName(arcs[k])} n'est pas saturé : on peut y <strong>ajouter</strong> ${arcs[k].c.format()} − ${f[k].format()} = ${rr.format()}.` : `L'arc ${arcName(arcs[k])} porte un flot de ${rr.format()} : on peut en <strong>retirer</strong>, ce qui libère du flot en ${escH(j)}. On le parcourt à contresens.`,
+              table: flowTable() + mTable(j), net: net(nd(j), { ...mk(), [k]: { cls: 'act' } }) });
+          };
+          arcs.forEach((a, k) => { if (a.i === i && !sat(k)) tryMark(a.j, k, '+', a.c.sub(f[k])); });
+          arcs.forEach((a, k) => { if (a.j === i && f[k].isPos()) tryMark(a.i, k, '−', f[k]); });
+        }
+        if (!(t in marks)) break;
+        const ch = []; for (let v = t; v !== s; v = marks[v].from) ch.unshift({ v, ...marks[v] });
+        const dl = ch.map(c => c.r).reduce((x, y) => (y.cmp(x) < 0 ? y : x));
+        const chain = escH(s) + ch.map(c => ` ${c.sg === '+' ? '→' : '←'} ${escH(c.v)}`).join('');
+        ch.forEach(c => { f[c.k] = c.sg === '+' ? f[c.k].add(dl) : f[c.k].sub(dl); });
+        save(`Chaîne ${chain} : Δ = ${dl.format()}`);
+        const as = {}, hl = {}, nn = {}; ch.forEach(c => { as[c.k] = { cls: c.sg === '+' ? 'path' : 'back' }; hl[c.k] = c.sg === '+' ? 'hl-g' : 'hl-r'; nn[c.v] = { cls: 'path' }; }); nn[s] = { cls: 'path' };
+        const plus = ch.filter(c => c.sg === '+').map(c => arcName(arcs[c.k])), minus = ch.filter(c => c.sg !== '+').map(c => arcName(arcs[c.k]));
+        push({ group: `up${r}`, phase: `Flot • Augmentation ${r}`, title: `${t} est marqué : on augmente de Δ = ${dl.format()}`, formula: `${chain} &nbsp;•&nbsp; Δ = min { ${ch.map(c => c.r.format()).join(' ; ')} } = <strong>${dl.format()}</strong>`,
+          desc: `On remonte les marques de ${escH(t)} à ${escH(s)}. On ajoute ${dl.format()} à ${plus.join(', ')}${minus.length ? ` et on <strong>retire</strong> ${dl.format()} à ${minus.join(', ')} (parcouru à contresens)` : ''}. Nouvelle valeur : φ = <strong>${phi().format()}</strong>. On efface les marques et on recommence.`,
+          table: flowTable(hl), net: net(nn, as) });
+      }
+      // 3) coupe minimale
+      const A = order, inA = v => A.includes(v);
+      const cut = arcs.map((a, k) => k).filter(k => inA(arcs[k].i) && !inA(arcs[k].j)), back = arcs.map((a, k) => k).filter(k => !inA(arcs[k].i) && inA(arcs[k].j));
+      const cap = cut.reduce((q, k) => q.add(arcs[k].c), ZERO), val = phi();
+      // autre flot de même valeur : circuit du graphe résiduel n'utilisant pas deux fois le même arc
+      const res = []; arcs.forEach((a, k) => { if (!sat(k)) res.push({ i: a.i, j: a.j, k }); if (f[k].isPos()) res.push({ i: a.j, j: a.i, k }); });
+      const reach = (from, skip, rev) => { const seen = new Set([from]), st = [from]; while (st.length) { const v = st.pop(); res.forEach(e => { if (e.k === skip) return; const [x, y] = rev ? [e.j, e.i] : [e.i, e.j]; if (x === v && !seen.has(y)) { seen.add(y); st.push(y); } }); } return seen; };
+      const multi = res.some(e => reach(e.j, e.k).has(e.i));
+      const toT = reach(t, -1, true);
+      const useful = arcs.filter(a => inA(a.i) && toT.has(a.j));
+      const nn = {}, as = {}; A.forEach(v => { nn[v] = { cls: 'mark', top: 'coupe' }; }); cut.forEach(k => { as[k] = { cls: 'cut' }; });
+      const given = arcs.map((a, k) => `f(${arcName(a)}) = ${f[k].format()}`).join(', ');
+      push({ group: 'fin', phase: 'Flot • Conclusion', title: `${t} n'est pas marqué : le flot est maximal`, formula: `c(A) = ${cut.map(k => `c(${arcName(arcs[k])})`).join(' + ') || '0'} = ${cut.map(k => arcs[k].c.format()).join(' + ') || '0'} = <strong>${cap.format()}</strong> = φ`,
+        desc: `Les sommets marqués forment la coupe minimale <strong>A = ${setTxt(A)}</strong>. Tous les arcs qui sortent de A sont saturés${back.length ? ' et ceux qui y entrent ont un flot nul' : ''}.`,
+        note: 'Preuve : tout flot vérifie φ ≤ c(A). Ici il y a égalité, donc aucun flot ne peut faire mieux.', table: flowTable(), net: net(nn, as),
+        result: { title: 'Flot maximal', head: { label: 'φ max', val: val.format() },
+          html: `<p class="res-p"><strong>${multi ? 'Le flot maximal n\'est pas unique' : 'Le flot maximal est unique'}</strong>${multi ? ' : on peut modifier le flot le long d\'un cycle sans changer φ. La valeur maximale, elle, est toujours unique.' : ' : aucun cycle ne permet de modifier le flot sans changer φ.'}</p>
+          <p class="res-p"><strong>Augmenter une capacité :</strong> ${useful.length ? `la valeur maximale augmente si l'on élargit ${useful.map(a => `<strong>${arcName(a)}</strong>`).join(' ou ')}, car ${useful.length > 1 ? 'ces arcs traversent' : 'cet arc traverse'} toutes les coupes minimales.` : 'aucun arc ne traverse à lui seul toutes les coupes minimales, donc élargir un seul arc ne change pas la valeur maximale.'}</p>` +
+            modelBox(`Le puits ${escH(t)} n'est pas marqué, donc le flot est maximal : <strong>φ<sub>max</sub> = ${val.format()}</strong>, avec ${given}. La coupe minimale est A = ${setTxt(A)}, de capacité ${cut.map(k => arcs[k].c.format()).join(' + ') || '0'} = ${cap.format()} = φ<sub>max</sub>.`) } });
+      return { steps, flow: { f, val, multi, useful, A } };
+    }
+    // =========================================================================
+    // 13. DESSIN D'UN GRAPHE (SVG, sommets déplaçables)
+    // =========================================================================
+    const NET = {
+      node: { '': ['#ffffff', '#64748b', '#0f172a'], cand: ['#eff6ff', '#2563eb', '#1e3a8a'], done: ['#dcfce7', '#16a34a', '#14532d'], cur: ['#ffedd5', '#ea580c', '#7c2d12'], path: ['#16a34a', '#14532d', '#ffffff'], mark: ['#ede9fe', '#7c3aed', '#4c1d95'], crit: ['#fee2e2', '#dc2626', '#7f1d1d'], bad: ['#fee2e2', '#dc2626', '#7f1d1d'] },
+      arc: { '': ['#94a3b8', 1.6], dim: ['#94a3b8', 2.4, '3 4'], dim2: ['#f59e0b', 2, '5 4'], act: ['#ea580c', 3.4], tree: ['#2563eb', 2.4], path: ['#16a34a', 4], alt: ['#16a34a', 3, '7 4'], sat: ['#dc2626', 2], back: ['#7c3aed', 3, '7 4'], cut: ['#dc2626', 4, '9 5'], crit: ['#dc2626', 3.8], bad: ['#dc2626', 3.8] },
+    };
+    const NET_LEGEND = {
+      path: [['cur', 'sommet traité'], ['cand', 'valeur provisoire'], ['done', 'valeur définitive'], ['a:act', 'arc examiné'], ['a:tree', 'prédécesseur retenu'], ['a:path', 'plus court (ou long) chemin']],
+      plan: [['cur', 'tâche traitée'], ['done', 'tᵢ et Tᵢ connus'], ['crit', 'critique'], ['a:act', 'arc qui fixe la date'], ['a:crit', 'chemin critique']],
+      flow: [['mark', 'sommet marqué'], ['cur', 'sommet que l\'on marque'], ['a:sat', 'arc saturé'], ['a:path', 'flot ajouté'], ['a:back', 'sens − (flot retiré)'], ['a:cut', 'coupe minimale']],
+    };
+
+    function autoLayout(V, arcs, s, t) {
+      const lev = {}, { rank, stuck } = computeRanks(V, arcs);
+      if (!stuck.length) V.forEach(v => { lev[v] = rank[v]; });
+      else {
+        lev[s] = 0; let fr = [s];
+        while (fr.length) { const nx = []; fr.forEach(v => arcs.forEach(a => { if (a.i === v && lev[a.j] === undefined) { lev[a.j] = lev[v] + 1; nx.push(a.j); } })); fr = nx; }
+        const mx = Math.max(...Object.values(lev)); V.forEach(v => { if (lev[v] === undefined) lev[v] = mx + 1; });
+      }
+      if (t && t !== s) { const mx = Math.max(...V.filter(v => v !== t).map(v => lev[v])); if (!arcs.some(a => a.i === t) || stuck.length) lev[t] = Math.max(lev[t], mx + (V.length > 3 ? 1 : 0)); }
+      const used = [...new Set(V.map(v => lev[v]))].sort((a, b) => a - b);
+      const pos = {};
+      used.forEach((L, q) => {
+        const x = used.length === 1 ? 0.5 : q / (used.length - 1);
+        const bary = v => { const ys = arcs.filter(a => a.j === v && pos[a.i]).map(a => pos[a.i].y); return ys.length ? ys.reduce((c, d) => c + d, 0) / ys.length : 0.5; };
+        const L0 = V.filter(v => lev[v] === L).map(v => [v, bary(v)]).sort((a, b) => a[1] - b[1]);
+        L0.forEach(([v], k) => {
+          let y = L0.length === 1 ? (q === 0 || q === used.length - 1 ? 0.5 : q % 2 ? 0.22 : 0.78) : 0.06 + 0.88 * k / (L0.length - 1);
+          pos[v] = { x: x + (L0.length > 2 && k % 2 && q > 0 && q < used.length - 1 ? 0.03 : 0), y };
+        });
+      });
+      return pos;
+    }
+
+    function netSvg({ V, arcs, pos, st = {}, W = 640, labels }) {
+      const H = Math.max(300, Math.min(430, W * 0.62)), R = 19, mx = 44, mt = 50, mb = 50;
+      const nodes = st.nodes || {}, ast = st.arcs || {};
+      const XY = {}; V.forEach(v => { const p = pos[v] || { x: .5, y: .5 }; XY[v] = [mx + p.x * (W - 2 * mx), mt + p.y * (H - mt - mb)]; });
+      const f = n => n.toFixed(1);
+      const boxes = V.map(v => { const n = nodes[v] || {}; const w = n.top !== undefined ? Math.max(24, String(n.top).replace(/&[^;]+;/g, 'x').length * 7.2 + 10) : 0; return { v, w, up: (pos[v] || { y: .5 }).y <= .55 }; });
+      const curves = arcs.map(a => {
+        const [x0, y0] = XY[a.i], [x2, y2] = XY[a.j], dx = x2 - x0, dy = y2 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        const twin = arcs.some(b => b.i === a.j && b.j === a.i);
+        let best = null;
+        (twin ? [30, 48, 70, 95] : [0, 32, -32, 56, -56, 84, -84, 115, -115]).forEach(b => {
+          const cx = (x0 + x2) / 2 + 2 * b * nx, cy = (y0 + y2) / 2 + 2 * b * ny, P = [];
+          let cost = Math.abs(b) * 0.02;
+          for (let k = 0; k <= 32; k++) { const u = k / 32, x = (1 - u) ** 2 * x0 + 2 * u * (1 - u) * cx + u * u * x2, y = (1 - u) ** 2 * y0 + 2 * u * (1 - u) * cy + u * u * y2; P.push([x, y]); if (x < 6 || x > W - 6 || y < 8 || y > H - 8) cost += 1; }
+          V.forEach(v => { if (v === a.i || v === a.j) return; const d = Math.min(...P.map(p => Math.hypot(p[0] - XY[v][0], p[1] - XY[v][1]))); if (d < R + 10) cost += 12; });
+          if (!best || cost < best.cost) best = { cost, P };
+        });
+        return best.P;
+      });
+      const placed = [];
+      let g = '', lab = '';
+      const ord = arcs.map((_, k) => k).sort((a, b) => (NET.arc[(ast[a] || {}).cls || ''][1]) - (NET.arc[(ast[b] || {}).cls || ''][1]));
+      ord.forEach(k => {
+        const a = arcs[k], S = ast[k] || {}, [col, w, dash] = NET.arc[S.cls || ''], P = curves[k];
+        const [ex, ey] = XY[a.j], [sx, sy] = XY[a.i], ah = 8 + w * 1.4;
+        const Q = P.filter(p => Math.hypot(p[0] - ex, p[1] - ey) > R + ah - 1 && Math.hypot(p[0] - sx, p[1] - sy) > R);
+        const z = Q[Q.length - 1] || P[16], ang = Math.atan2(ey - z[1], ex - z[0]);
+        const tip = [ex - (R + 2) * Math.cos(ang), ey - (R + 2) * Math.sin(ang)];
+        g += `<path d="M${Q.map(p => `${f(p[0])} ${f(p[1])}`).join('L')}" fill="none" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/><polygon points="${f(tip[0])},${f(tip[1])} ${f(tip[0] - ah * Math.cos(ang - .42))},${f(tip[1] - ah * Math.sin(ang - .42))} ${f(tip[0] - ah * Math.cos(ang + .42))},${f(tip[1] - ah * Math.sin(ang + .42))}" fill="${col}"/>`;
+      });
+      arcs.forEach((a, k) => {
+        const S = ast[k] || {}, txt = S.label !== undefined ? S.label : labels[k], w = String(txt).length * 7.4 + 8, P = curves[k];
+        let best = null;
+        [16, 13, 19, 11, 21, 9, 23].forEach(q => {
+          const [x, y] = P[q]; let c = Math.abs(q - 16) * 0.05;
+          V.forEach(v => { const [vx, vy] = XY[v], bx = boxes.find(b => b.v === v), tw = bx.w; if (Math.abs(vx - x) < R + w / 2 && Math.abs(vy - y) < R + 9) c += 5; if (tw && Math.abs(vx - x) < tw / 2 + w / 2 && Math.abs(vy + (bx.up ? -R - 13 : R + 13) - y) < 18) c += 5; });
+          placed.forEach(b => { if (Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - y) < 18) c += 6; });
+          curves.forEach((C, m) => { if (m !== k && C.some(p => Math.abs(p[0] - x) < w / 2 && Math.abs(p[1] - y) < 9)) c += 1.5; });
+          if (!best || c < best.c) best = { c, x, y };
+        });
+        placed.push({ ...best, w });
+        const col = NET.arc[S.cls || ''][0], strong = S.cls && S.cls !== 'dim';
+        lab += `<g><rect x="${f(best.x - w / 2)}" y="${f(best.y - 9)}" width="${f(w)}" height="18" rx="5" fill="#fff" fill-opacity=".94"${strong ? ` stroke="${col}" stroke-width="1"` : ''}/><text x="${f(best.x)}" y="${f(best.y + 4.5)}" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">${txt}</text></g>`;
+      });
+      let nd = '';
+      V.forEach(v => {
+        const S = nodes[v] || {}, [fill, stroke, ink] = NET.node[S.cls || ''], [x, y] = XY[v], fs = v.length <= 2 ? 15 : v.length <= 4 ? 12 : 9.5;
+        nd += `<g data-node="${escH(v)}" class="net-node"><circle cx="${f(x)}" cy="${f(y)}" r="${R}" fill="${fill}" stroke="${stroke}" stroke-width="${S.cls ? 3 : 2}"/><text x="${f(x)}" y="${f(y + fs * .35)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${ink}">${escH(v)}</text>`;
+        if (S.top !== undefined) { const { w, up } = boxes.find(b => b.v === v), ty = up ? y - R - 22 : y + R + 4; nd += `<rect x="${f(x - w / 2)}" y="${f(ty)}" width="${f(w)}" height="18" rx="5" fill="#fff" stroke="${stroke}" stroke-width="1.2"/><text x="${f(x)}" y="${f(ty + 13)}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${S.top}</text>`; }
+        nd += '</g>';
+      });
+      return `<svg class="net-svg" viewBox="0 0 ${W} ${f(H)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Graphe du problème" font-family="system-ui, sans-serif">${g}${lab}${nd}</svg>`;
+    }
+
+    const legendHtml = kind => NET_LEGEND[kind].map(([k, txt]) => {
+      if (k.startsWith('a:')) { const [c, w, d] = NET.arc[k.slice(2)]; return `<span class="lg"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="${Math.min(w, 3.4)}"${d ? ` stroke-dasharray="${d}"` : ''}/></svg>${txt}</span>`; }
+      const [fl, s] = NET.node[k]; return `<span class="lg"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="${fl}" stroke="${s}" stroke-width="2"/></svg>${txt}</span>`;
+    }).join('');
+
+    // =========================================================================
+    // 14. MODULES « GRAPHES » : SAISIE, NAVIGATION, AFFICHAGE
+    // =========================================================================
+    const NUM = '[-+−]?\\d+(?:[.\\/]\\d+)?';
+    function parseArcs(text) {
+      const out = [];
+      const A = new RegExp(`\\(\\s*([^\\s,;()]+)\\s*[,;]\\s*([^\\s,;()]+)\\s*\\)\\s*[:=]?\\s*(${NUM})`, 'g');
+      let m; while ((m = A.exec(text))) out.push([m[1], m[2], m[3]]);
+      if (out.length) return out;
+      text.split(/[\n;,]+/).map(x => x.trim()).filter(Boolean).forEach(x => {
+        const q = x.match(new RegExp(`^([^\\s:=>→-]+)\\s*(?:->|→|-|\\s)\\s*([^\\s:=>→-]+)\\s*[:=\\s]\\s*(${NUM})$`)) || x.match(new RegExp(`^([A-Za-z])([A-Za-z])\\s*[:=\\s]\\s*(${NUM})$`));
+        if (!q) throw new Error(`Arc illisible : « ${x} ». Écrivez par exemple (1, 2):4 ou SA:3.`);
+        out.push([q[1], q[2], q[3]]);
+      });
+      return out;
+    }
+    function parseTasks(text) {
+      const out = [], clean = p => (/^\s*(aucune?|-|—|∅)?\s*$/i.test(p) ? '' : p.replace(/\s+et\s+/gi, ', ').split(/[\s,]+/).filter(Boolean).join(', '));
+      const A = new RegExp(`([^\\s,;()]+)\\s*\\(\\s*(${NUM})\\s*[;,]\\s*([^)]*)\\)`, 'g');
+      let m; while ((m = A.exec(text))) out.push([m[1], m[2], clean(m[3])]);
+      if (out.length) return out;
+      text.split(/\n+/).map(x => x.trim()).filter(Boolean).forEach(x => {
+        const q = x.match(new RegExp(`^([^\\s,;:]+)[\\s,;:]+(${NUM})[\\s,;:]*(.*)$`));
+        if (!q) throw new Error(`Ligne illisible : « ${x} ». Écrivez par exemple D (2 ; A et B) ou D 2 A, B.`);
+        out.push([q[1], q[2], clean(q[3])]);
+      });
+      return out;
+    }
+
+    function readName(v, what) {
+      const q = v.trim();
+      if (!q) throw new Error(`${what} est vide.`);
+      if (q.length > 8) throw new Error(`« ${q} » : 8 caractères au maximum pour un nom.`);
+      return q;
+    }
+    const isBlank = r => r.every(c => !c.trim());
+
+    function readArcRows(rows, kind) {
+      const arcs = [];
+      rows.forEach((r, k) => {
+        if (isBlank(r)) return;
+        const L = `Arc n° ${k + 1}`;
+        const i = readName(r[0], `${L} : l'origine`), j = readName(r[1], `${L} : l'extrémité`);
+        if (i === j) throw new Error(`${L} : un arc ne peut pas relier ${i} à lui-même.`);
+        if (arcs.some(a => a.i === i && a.j === j)) throw new Error(`${L} : l'arc (${i}, ${j}) est saisi deux fois.`);
+        let l; try { l = Fraction.parse(r[2]); } catch (e) { throw new Error(`${L} (${i}, ${j}) : ${e.message}`); }
+        const a = { i, j };
+        if (kind === 'flow') {
+          if (l.isNeg()) throw new Error(`${L} (${i}, ${j}) : une capacité est positive ou nulle.`);
+          a.c = l; try { a.f0 = r[3] && r[3].trim() ? Fraction.parse(r[3]) : ZERO; } catch (e) { throw new Error(`${L} (${i}, ${j}), flot : ${e.message}`); }
+        } else a.l = l;
+        arcs.push(a);
+      });
+      if (!arcs.length) throw new Error('Saisissez au moins un arc.');
+      const V = [...new Set(arcs.flatMap(a => [a.i, a.j]))].sort(natCmp);
+      if (V.length > 15) throw new Error('15 sommets au maximum, pour que le graphe reste lisible.');
+      return { V, arcs };
+    }
+
+    const MODS = {
+      path: {
+        name: 'Plus court chemin', unit: 'arc', cols: [['Origine', 'n', '1'], ['Extrémité', 'n', '2'], ['Longueur', 'v', '4']], parse: parseArcs, ph: '(1, 2):4, (1, 3):1, (3, 2):2',
+        intro: 'Un graphe orienté : un arc par ligne, avec sa longueur (entier, décimal ou fraction, de signe quelconque).',
+        presets: [
+          { t: 'Exemple du résumé', d: 'Dijkstra, 5 sommets : 1 → 3 → 2 → 4 → 5, longueur 7', o: { s: '1', t: '5', algo: 'dijkstra' }, r: '1 2 4;1 3 1;3 2 2;2 4 1;3 4 5;2 5 7;4 5 3' },
+          { t: 'Longueurs négatives', d: 'Bellman-Ford, avec un circuit de longueur positive', o: { s: '1', t: '5', algo: 'bf' }, r: '1 2 4;1 3 5;2 4 3;3 2 -3;4 3 2;4 5 2;2 5 6' },
+          { t: 'Circuit absorbant', d: 'Bellman-Ford détecte le circuit : pas de plus court chemin', o: { s: '1', t: '5', algo: 'bf' }, r: '1 2 4;1 3 5;2 4 3;3 2 -3;4 3 -1;4 5 2;2 5 6' },
+          { t: 'Méthode des rangs', d: 'Graphe sans circuit, longueurs de signe quelconque', o: { s: 'A', t: 'G', algo: 'rangs' }, r: 'A B 3;A C 2;B D 4;C B -1;C E 6;B E 5;D F 2;E D -2;E F 3;D G 7;F G 1' },
+          { t: 'Remplacement de matériel', d: 'Sommets = dates, arcs = garder la machine de i à j, longueur = coût', o: { s: '0', t: '4', algo: 'auto' }, r: '0 1 5;0 2 9;0 3 15;1 2 6;1 3 10;1 4 16;2 3 6;2 4 11;3 4 7' },
+          { t: 'Égalité et sommet inaccessible', d: 'Deux plus courts chemins, toutes les destinations', o: { s: 'S', t: '', algo: 'dijkstra' }, r: 'S A 2;S B 3;A C 4;B C 3;C D 1;D B 2;E D 1' },
+        ],
+        read: (rows, o) => {
+          const { V, arcs } = readArcRows(rows, 'path');
+          if (!V.includes(o.s)) throw new Error('Choisissez un sommet de départ.');
+          if (o.t === o.s) throw new Error('Le départ et la destination doivent être différents.');
+          return { V, arcs, s: o.s, t: o.t || null, algo: o.algo };
+        },
+        solve: solvePath,
+        opts: (o, V) => `${selHtml('s', 'Départ s', V.map(v => [v, v]), o.s)}${selHtml('t', 'Destination t', [...V.map(v => [v, v]), ['', 'Toutes']], o.t)}${selHtml('algo', 'Algorithme', [['auto', 'Choix automatique'], ['dijkstra', 'Dijkstra'], ['bf', 'Bellman-Ford'], ['rangs', 'Rangs (plus court)'], ['long', 'Rangs (plus long)']], o.algo)}`,
+      },
+      plan: {
+        name: 'Planification de projet', unit: 'tâche', cols: [['Tâche', 'n', 'A'], ['Durée', 'v', '3'], ['Prédécesseurs', 'w', 'aucun']], parse: parseTasks, ph: 'A (3 ; aucun), C (4 ; A), D (2 ; A et B)',
+        intro: 'Une tâche par ligne : sa durée et les tâches qui doivent être finies avant, séparées par des virgules.',
+        presets: [
+          { t: 'Exemple du résumé', d: 'A, B, C, D, E : durée 10, chemin critique A → C → E', o: {}, r: 'A 3;B 2;C 4 A;D 2 A,B;E 3 C,D' },
+          { t: 'Projet à 9 tâches', d: 'Deux chemins critiques', o: {}, r: 'A 4;B 3;C 5 A;D 2 A,B;E 6 B;F 4 C;G 4 D,E;H 2 F,G;I 5 D' },
+          { t: 'Antériorités contradictoires', d: 'Circuit dans le graphe : projet irréalisable', o: {}, r: 'A 3;B 2 A,D;C 4 B;D 1 C;E 2 C' },
+        ],
+        read: rows => {
+          const tasks = [];
+          rows.forEach((r, k) => {
+            if (isBlank(r)) return;
+            const name = readName(r[0], `Tâche n° ${k + 1} : le nom`);
+            if (name === P0 || name === PF) throw new Error(`« ${name} » est réservé au ${name === P0 ? 'début' : 'à la fin'} du projet : renommez la tâche.`.replace('au à la', 'à la'));
+            if (tasks.some(q => q.name === name)) throw new Error(`La tâche ${name} est saisie deux fois.`);
+            let p; try { p = Fraction.parse(r[1]); } catch (e) { throw new Error(`Tâche ${name}, durée : ${e.message}`); }
+            if (p.isNeg()) throw new Error(`Tâche ${name} : une durée est positive ou nulle.`);
+            const pr = /^\s*(aucune?|-|—)\s*$/i.test(r[2]) ? [] : [...new Set(r[2].split(/[\s,;]+/).filter(Boolean))];
+            tasks.push({ name, p, preds: pr });
+          });
+          if (!tasks.length) throw new Error('Saisissez au moins une tâche.');
+          if (tasks.length > 13) throw new Error('13 tâches au maximum, pour que le graphe reste lisible.');
+          tasks.forEach(q => q.preds.forEach(x => { if (x === q.name) throw new Error(`La tâche ${x} ne peut pas se précéder elle-même.`); if (!tasks.some(y => y.name === x)) throw new Error(`Tâche ${q.name} : le prédécesseur ${x} n'existe pas.`); }));
+          const g = planGraph(tasks);
+          return { tasks, V: g.V, arcs: g.arcs, s: P0, t: PF };
+        },
+        solve: solvePlan, opts: () => '',
+      },
+      flow: {
+        name: 'Flot maximal', unit: 'arc', cols: [['Origine', 'n', 'S'], ['Extrémité', 'n', 'A'], ['Capacité', 'v', '3'], ['Flot donné', 'v', '0']], parse: parseArcs, ph: 'SA:3, SB:2, AB:2, AT:2, BT:3',
+        intro: 'Un arc par ligne, avec sa capacité. La colonne « Flot donné » ne sert que si l\'énoncé impose un flot de départ.',
+        presets: [
+          { t: 'Exemple du résumé', d: 'SA, SB, AB, AT, BT : φ max = 5, avec un marquage à contresens', o: { s: 'S', t: 'T', start: 'direct' }, r: 'S A 3;S B 2;A B 2;A T 2;B T 3' },
+          { t: 'Réseau à 6 sommets', d: 'Départ du flot nul, uniquement par marquages', o: { s: 'S', t: 'T', start: 'null' }, r: 'S A 10;S B 8;A B 2;A C 5;A D 4;B D 7;C T 7;D C 3;D T 8' },
+          { t: 'Offre et demande', d: 'Deux usines, trois clients : S et T ajoutés (offres et demandes)', o: { s: 'S', t: 'T', start: 'direct' }, r: 'S U1 30;S U2 25;U1 C1 15;U1 C2 20;U2 C2 10;U2 C3 20;C1 T 20;C2 T 20;C3 T 15' },
+          { t: 'Flot de départ donné', d: 'On part d\'un flot réalisable de valeur 4', o: { s: 'S', t: 'T', start: 'given' }, r: 'S A 3 3;S B 2 1;A B 2 2;A T 2 1;B T 3 3' },
+        ],
+        read: (rows, o) => {
+          const { V, arcs } = readArcRows(rows, 'flow');
+          if (!V.includes(o.s) || !V.includes(o.t)) throw new Error('Choisissez la source et le puits.');
+          if (o.s === o.t) throw new Error('La source et le puits doivent être différents.');
+          if (o.start === 'given') {
+            arcs.forEach(a => { if (a.f0.isNeg() || a.f0.cmp(a.c) > 0) throw new Error(`Flot donné sur (${a.i}, ${a.j}) : il faut 0 ≤ f ≤ ${a.c.format()}.`); });
+            V.forEach(v => { if (v === o.s || v === o.t) return; const e = arcs.reduce((q, a) => (a.j === v ? q.add(a.f0) : q), ZERO), r = arcs.reduce((q, a) => (a.i === v ? q.add(a.f0) : q), ZERO); if (e.cmp(r) !== 0) throw new Error(`Flot donné non réalisable : en ${v}, il entre ${e.format()} et il sort ${r.format()}.`); });
+          }
+          return { V, arcs, s: o.s, t: o.t, start: o.start };
+        },
+        solve: solveFlow,
+        opts: (o, V) => `${selHtml('s', 'Source S', V.map(v => [v, v]), o.s)}${selHtml('t', 'Puits T', V.map(v => [v, v]), o.t)}${selHtml('start', 'Flot de départ', [['direct', 'Chemins directs, puis marquage'], ['null', 'Flot nul, marquage seul'], ['given', 'Flot donné, puis marquage']], o.start)}`,
+      },
+    };
+    function selHtml(k, lab, list, val) {
+      return `<label>${lab} <select data-opt="${k}">${list.map(([v, t]) => `<option value="${escH(v)}"${v === val ? ' selected' : ''}>${escH(t)}</option>`).join('')}</select></label>`;
+    }
+    const viewSeg = v => `<div class="segmented view-seg" role="group" aria-label="Affichage">${[['both', 'Tableau + graphique'], ['table', 'Tableau seul'], ['graph', 'Graphique seul']].map(([k, t]) => `<button type="button" data-view="${k}" aria-pressed="${k === v}" class="${k === v ? 'active' : ''}">${t}</button>`).join('')}</div>`;
+
+    class GraphModule {
+      constructor(kind) {
+        this.kind = kind; this.cfg = MODS[kind]; this.root = document.getElementById(`mod-${kind}`);
+        this.view = 'both'; this.steps = []; this.idx = 0; this.pos = {}; this.wi = { X: null, d: '1', sign: '-1' };
+        const c = this.cfg;
+        this.root.innerHTML = `
+          <section class="setup-container" data-el="setup">
+            <div class="card">
+              <div class="card-header"><div><h2 class="section-title">${c.name} — exemples</h2><p class="section-sub">Chargez un exemple, puis modifiez-le ou lancez la résolution.</p></div></div>
+              <div class="presets-grid">${c.presets.map((p, k) => `<button type="button" class="preset-btn" data-preset="${k}"><span class="preset-title">${p.t}</span><span class="preset-meta">${p.d}</span></button>`).join('')}</div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div><h2 class="section-title">Définir le problème</h2><p class="section-sub">${c.intro}</p></div></div>
+              <div class="g-setup">
+                <div>
+                  <div class="table-scroll"><table class="g-edit"><thead><tr><th></th>${c.cols.map(q => `<th>${q[0]}</th>`).join('')}<th></th></tr></thead><tbody data-el="rows"></tbody></table></div>
+                  <div class="g-actions"><button type="button" class="btn btn-subtle" data-act="add">+ Ajouter ${c.unit === 'arc' ? 'un arc' : 'une tâche'}</button><button type="button" class="btn btn-subtle" data-act="clear">Tout effacer</button></div>
+                  <details class="g-paste"><summary>Coller l'énoncé d'un coup</summary>
+                    <textarea data-el="paste" rows="3" class="g-area" placeholder="${escH(c.ph)}" aria-label="Énoncé à coller"></textarea>
+                    <button type="button" class="btn btn-subtle" data-act="paste">Remplacer par ce texte</button></details>
+                </div>
+                <div><div class="g-prev-cap">Aperçu (faites glisser les sommets pour les déplacer)</div><div data-el="preview" class="net-mount"></div><div data-el="hint" class="g-hint"></div></div>
+              </div>
+              <div class="dim-selectors g-opts" data-el="opts"></div>
+              <div class="setup-actions"><button type="button" class="btn btn-primary btn-lg" data-act="start">Lancer la résolution pas à pas →</button></div>
+            </div>
+          </section>
+          <section class="solver-container hidden" data-el="solver">
+            <div class="nav-bar"><div class="nav-top"><div class="nav-buttons">
+                <button type="button" class="btn" data-act="prev">← Précédent</button><button type="button" class="btn btn-primary" data-act="next">Suivant →</button><div class="nav-divider"></div>
+                <button type="button" class="btn btn-subtle" data-act="first">Début</button><button type="button" class="btn btn-subtle" data-act="skip">Sauter le bloc</button><button type="button" class="btn btn-subtle" data-act="end">Aller à la fin</button>
+                <button type="button" class="btn btn-subtle" data-act="print">🖨 Exporter / PDF</button><button type="button" class="btn btn-subtle" data-act="edit">Modifier le problème</button></div>
+              <div class="nav-meta"><div class="nav-position" data-el="posi"></div><div class="nav-shortcuts">Raccourcis : <kbd>←</kbd> <kbd>→</kbd> ou <kbd>Espace</kbd></div></div></div>
+              <div class="progress-track"><div class="progress-fill" data-el="bar"></div></div></div>
+            <div class="card"><div class="phase-title-wrap" style="margin-bottom:10px;"><span class="phase-badge" data-el="phase"></span><h2 class="step-title" data-el="title"></h2></div>
+              <div class="formula-detail g-formula" data-el="formula"></div><div class="step-desc" data-el="desc" style="margin:10px 0 0;"></div>
+              <div class="pedagogical-note" data-el="note"><span class="note-dot">i</span><div data-el="noteT"></div></div></div>
+            <div class="tables-toolbar"><div data-el="viewseg">${viewSeg('both')}</div>${kind === 'path' ? '<div class="segmented" role="group" aria-label="Algorithme" data-el="algos"></div>' : ''}</div>
+            <div class="g-view" data-el="grid">
+              <div class="card" data-el="gcard"><h3 class="section-title">Graphe</h3><div class="net-mount" data-el="net"></div><div class="net-legend">${legendHtml(kind)}</div></div>
+              <div class="card" data-el="tcard"><h3 class="section-title" style="margin-bottom:10px;">Tableau</h3><div data-el="table"></div></div>
+            </div>
+            <div class="card summary-card is-optimal hidden" data-el="result"></div>
+          </section>`;
+        this.root.addEventListener('click', e => this.onClick(e));
+        this.el('rows').addEventListener('input', e => { const i = e.target; if (i.dataset.r === undefined) return; this.rows[i.dataset.r][i.dataset.c] = i.value; this.refresh(); });
+        this.el('rows').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const r = Number(e.target.dataset.r); if (r === this.rows.length - 1) this.addRow(); this.el('rows').querySelector(`[data-r="${r + 1}"][data-c="0"]`).focus(); });
+        this.root.addEventListener('change', e => {
+          const o = e.target.dataset.opt; if (o) { this.o[o] = e.target.value; this.refresh(); }
+          const w = e.target.dataset.wi; if (w) { this.wi[w] = e.target.value; this.renderWhatIf(); }
+        });
+        ['preview', 'net'].forEach(m => this.dragOn(this.el(m)));
+        this.load(0);
+      }
+      el(n) { return this.root.querySelector(`[data-el="${n}"]`); }
+      load(k) {
+        const p = this.cfg.presets[k]; hideError();
+        this.rows = p.r.split(';').map(r => { const q = r.split(' '); while (q.length < this.cfg.cols.length) q.push(''); return q.map((c, z) => (this.kind === 'plan' && z === 2 ? c.replace(/,/g, ', ') : c)); });
+        this.o = { ...p.o }; this.pos = {}; this.renderRows(); this.refresh();
+      }
+      addRow() { this.rows.push(this.cfg.cols.map(() => '')); this.renderRows(); }
+      renderRows() {
+        this.el('rows').innerHTML = this.rows.map((r, k) => `<tr><td class="g-num">${k + 1}</td>${this.cfg.cols.map((c, z) => `<td><input class="coeff-input g-${c[1]}" data-r="${k}" data-c="${z}" value="${escH(r[z] || '')}" placeholder="${c[2]}" aria-label="${c[0]}, ligne ${k + 1}" /></td>`).join('')}<td><button type="button" class="g-del" data-del="${k}" aria-label="Supprimer la ligne ${k + 1}">✕</button></td></tr>`).join('');
+      }
+      labels(P) { return P.arcs.map(a => (a.l || a.c).format()); }
+      layout(P) {
+        const miss = P.V.some(v => !this.pos[v]);
+        if (miss || Object.keys(this.pos).length !== P.V.length) { const a = autoLayout(P.V, P.arcs, P.s, P.t); if (this.moved) P.V.forEach(v => { if (this.pos[v]) a[v] = this.pos[v]; }); this.pos = a; }
+      }
+      // Options + aperçu, à chaque modification de la saisie
+      refresh() {
+        let V = [];
+        if (this.kind !== 'plan') {
+          V = [...new Set(this.rows.flatMap(r => [r[0].trim(), r[1].trim()]).filter(Boolean))].sort(natCmp);
+          if (!V.includes(this.o.s)) this.o.s = V[0] || '';
+          if (this.o.t !== '' && !V.includes(this.o.t)) this.o.t = V[V.length - 1] || '';
+        }
+        this.el('opts').innerHTML = this.cfg.opts(this.o, V);
+        const hint = this.el('hint');
+        try {
+          this.P = this.cfg.read(this.rows, this.o); if (!this.moved) this.pos = {}; this.layout(this.P);
+          hint.className = 'g-hint';
+          if (this.kind === 'path') { const c = algoChoice(this.P), a = this.o.algo; hint.innerHTML = a === 'auto' ? c.sentence : c.ok[a] ? `${ALGO_NAME[a]} : ${c.why[a]}.` : `${ALGO_NAME[a]} ${c.why[a]}.`; if (a !== 'auto' && !c.ok[a]) hint.classList.add('bad'); } else hint.textContent = '';
+          this.drawPreview();
+        } catch (e) { this.P = null; hint.className = 'g-hint bad'; hint.textContent = e.message; }
+      }
+      width(m) { return Math.max(320, Math.min(900, m.clientWidth || 640)); }
+      drawPreview() { if (!this.P) return; const m = this.el('preview'); m.innerHTML = netSvg({ ...this.P, pos: this.pos, W: this.width(m), labels: this.labels(this.P) }); }
+      drawNet() { if (!this.steps.length) return; const m = this.el('net'); m.innerHTML = netSvg({ ...this.P, pos: this.pos, W: this.width(m), labels: this.labels(this.P), st: this.steps[this.idx].net }); }
+      dragOn(m) {
+        let id = null;
+        m.addEventListener('pointerdown', e => { const n = e.target.closest('[data-node]'); if (!n) return; id = n.dataset.node; m.setPointerCapture(e.pointerId); e.preventDefault(); });
+        m.addEventListener('pointermove', e => {
+          if (id === null) return;
+          const svg = m.querySelector('svg'), b = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = vb.width / b.width;
+          const x = ((e.clientX - b.left) * k - 44) / (vb.width - 88), y = ((e.clientY - b.top) * k - 50) / (vb.height - 100);
+          this.pos[id] = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) }; this.moved = true;
+          if (m === this.el('net')) this.drawNet(); else this.drawPreview();
+        });
+        const up = () => { id = null; }; m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
+      }
+      start(keep) {
+        hideError();
+        try {
+          this.P = this.cfg.read(this.rows, this.o); this.layout(this.P);
+          const r = this.cfg.solve(this.P);
+          this.steps = r.steps; this.plan = r.plan; this.flow = r.flow; this.algo = r.algo;
+          this.idx = keep ? Math.min(this.idx, r.steps.length - 1) : 0;
+          if (this.plan && !this.plan.tasks.some(q => q.name === this.wi.X)) { const c = this.plan.tasks.find(q => this.plan.m[q.name].isZero()); this.wi.X = c.name; }
+          this.el('setup').classList.add('hidden'); this.el('solver').classList.remove('hidden');
+          this.render(); if (!keep) window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) { showError(e.message); }
+      }
+      go(k) { const n = Math.max(0, Math.min(this.steps.length - 1, k)); if (n !== this.idx) { this.idx = n; this.render(); } }
+      skip() { const g = this.steps[this.idx].group; let k = this.idx; while (k + 1 < this.steps.length && this.steps[k + 1].group === g) k++; this.go(k === this.idx ? k + 1 : k); }
+      get solving() { return !this.el('solver').classList.contains('hidden'); }
+      render() {
+        const st = this.steps[this.idx], n = this.steps.length, B = a => this.root.querySelector(`[data-act="${a}"]`);
+        B('prev').disabled = B('first').disabled = this.idx === 0; B('next').disabled = B('skip').disabled = B('end').disabled = this.idx === n - 1;
+        this.el('posi').textContent = `Étape ${this.idx + 1} / ${n}`; this.el('bar').style.width = `${(this.idx + 1) / n * 100}%`;
+        this.el('phase').textContent = st.phase; this.el('title').textContent = st.title;
+        this.el('formula').innerHTML = st.formula || ''; this.el('formula').classList.toggle('hidden', !st.formula);
+        this.el('desc').innerHTML = st.desc; this.el('noteT').innerHTML = st.note || ''; this.el('note').classList.toggle('hidden', !st.note);
+        this.el('table').innerHTML = st.table;
+        const hl = this.el('table').querySelector('.table-scroll'); if (hl) { const c = hl.querySelector('.hl-g'); if (c && hl.scrollWidth > hl.clientWidth) hl.scrollLeft = c.offsetLeft - hl.clientWidth / 2; }
+        this.setView(this.view);
+        if (this.kind === 'path') { const c = algoChoice(this.P); this.el('algos').innerHTML = Object.keys(ALGO_NAME).map(k => `<button type="button" data-algo="${k}" class="${k === this.algo ? 'active' : ''}" ${c.ok[k] ? '' : 'disabled'} title="${c.why[k].replace(/"/g, '')}">${ALGO_NAME[k]}</button>`).join(''); }
+        const R = this.el('result'), r = st.result; R.classList.toggle('hidden', !r);
+        if (r) { R.classList.toggle('is-bad', !!r.head.bad); R.classList.toggle('is-optimal', !r.head.bad); R.innerHTML = this.resultHtml(r) + (r.whatIf ? '<div data-el="whatif"></div>' : ''); if (r.whatIf) this.renderWhatIf(); }
+      }
+      resultHtml(r) { return `<div class="summary-head"><div><div class="g-kicker">Résultat final</div><h3 style="margin:2px 0 0; font-size:19px;">${r.title}</h3></div><div class="z-star-box${r.head.bad ? ' bad' : ''}"><div class="z-star-label" style="text-transform:none;">${r.head.label}</div><div class="z-star-val">${r.head.val}</div></div></div>${r.html}`; }
+      renderWhatIf() {
+        const w = this.wi, pl = this.plan; let out;
+        try { out = planWhatIf(pl, w.X, Fraction.parse(w.d), Number(w.sign)).html; } catch (e) { out = `<span style="color:var(--rose);">${escH(e.message)}</span>`; }
+        this.el('whatif').innerHTML = `<div class="g-whatif"><h4>Et si une seule tâche change ?</h4><div class="dim-selectors">
+          <label>Tâche <select data-wi="X">${pl.tasks.map(q => `<option${q.name === w.X ? ' selected' : ''}>${escH(q.name)}</option>`).join('')}</select></label>
+          <label>est <select data-wi="sign"><option value="-1"${w.sign === '-1' ? ' selected' : ''}>raccourcie</option><option value="1"${w.sign === '1' ? ' selected' : ''}>allongée</option></select></label>
+          <label>de d = <input class="coeff-input" data-wi="d" value="${escH(w.d)}" aria-label="Variation de durée" /></label></div><p class="res-p">${out}</p></div>`;
+      }
+      setView(v) {
+        this.view = v; this.el('viewseg').innerHTML = viewSeg(v);
+        this.el('gcard').classList.toggle('hidden', v === 'table'); this.el('tcard').classList.toggle('hidden', v === 'graph');
+        this.el('grid').classList.toggle('two', v === 'both'); if (v !== 'table') this.drawNet();
+      }
+      onClick(e) {
+        const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+        if (d.preset !== undefined) { this.moved = false; this.load(Number(d.preset)); return; }
+        if (d.del !== undefined) { this.rows.splice(Number(d.del), 1); if (!this.rows.length) this.rows.push(this.cfg.cols.map(() => '')); this.renderRows(); this.refresh(); return; }
+        if (d.view) { this.setView(d.view); return; }
+        if (d.algo) { this.o.algo = d.algo; this.start(); return; }
+        const A = { add: () => { this.addRow(); this.el('rows').querySelector(`[data-r="${this.rows.length - 1}"]`).focus(); }, clear: () => { this.rows = [this.cfg.cols.map(() => '')]; this.moved = false; this.renderRows(); this.refresh(); this.el('preview').innerHTML = ''; },
+          paste: () => { try { const q = this.cfg.parse(this.el('paste').value); if (!q.length) throw new Error('Collez d\'abord un énoncé.'); this.rows = q.map(r => { while (r.length < this.cfg.cols.length) r.push(''); return r; }); this.moved = false; hideError(); this.renderRows(); this.refresh(); } catch (x) { showError(x.message); } },
+          start: () => this.start(), prev: () => this.go(this.idx - 1), next: () => this.go(this.idx + 1), first: () => this.go(0), end: () => this.go(this.steps.length - 1), skip: () => this.skip(), print: () => this.print(),
+          edit: () => { this.el('solver').classList.add('hidden'); this.el('setup').classList.remove('hidden'); this.refresh(); } };
+        if (A[d.act]) A[d.act]();
+      }
+      print() {
+        const last = this.steps[this.steps.length - 1], L = this.labels(this.P);
+        const svg = st => netSvg({ ...this.P, pos: this.pos, W: 640, labels: L, st });
+        // un tableau par bloc : la dernière étape de chaque groupe
+        const body = this.steps.map((s, k) => { const end = k === this.steps.length - 1 || this.steps[k + 1].group !== s.group; return `<div class="print-step"><div class="print-phase">${s.phase}</div><h3>${escH(s.title)}</h3>${s.formula ? `<div class="print-desc mono">${s.formula}</div>` : ''}<div class="print-desc">${s.desc}</div>${end ? s.table : ''}</div>`; }).join('');
+        triggerPrint(`<h1>${this.cfg.name} — résolution détaillée</h1><div style="color:#6b7280; margin-bottom:8px;">${new Date().toLocaleDateString('fr-FR')}${this.algo ? ` • ${ALGO_NAME[this.algo]}` : ''}</div><h2>Graphe</h2>${svg({})}<h2>Déroulement</h2>${body}<h2>Résultat</h2>${svg(last.net)}${this.resultHtml(last.result)}`);
+      }
+    }
+
+    // =========================================================================
+    // 15. ONGLETS
+    // =========================================================================
+    let activeModule = 'lp';
+    const graphMods = {};
+    function showModule(k) {
+      activeModule = k; hideError();
+      ['lp', 'path', 'plan', 'flow', 'guide'].forEach(m => { document.getElementById(`mod-${m}`).classList.toggle('hidden', m !== k); });
+      document.querySelectorAll('.module-tabs [data-mod]').forEach(b => { const on = b.dataset.mod === k; b.classList.toggle('active', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+      document.getElementById('convGroup').classList.toggle('hidden', k !== 'lp');
+      document.getElementById('modeGroup').classList.toggle('hidden', k === 'guide');
+      if (graphMods[k]) { if (graphMods[k].solving) graphMods[k].drawNet(); else graphMods[k].drawPreview(); }
+      window.scrollTo({ top: 0 });
+    }
+    ['path', 'plan', 'flow'].forEach(k => { graphMods[k] = new GraphModule(k); });
+    document.querySelector('.module-tabs').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) showModule(b.dataset.mod); });
+    let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const g = graphMods[activeModule]; if (g) { if (g.solving) g.drawNet(); else g.drawPreview(); } }, 120); });
+    document.addEventListener('keydown', e => {
+      const g = graphMods[activeModule]; if (!g || !g.solving || e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = e.target.tagName; if (/^(TEXTAREA|SELECT|INPUT)$/.test(tag) || (e.key === ' ' && (tag === 'BUTTON' || tag === 'SUMMARY'))) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); g.go(g.idx + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); g.go(g.idx - 1); }
+    });
+    // Copier une rédaction modèle
+    document.addEventListener('click', e => {
+      const b = e.target.closest('.redac-copy'); if (!b) return;
+      const body = b.closest('.redac').querySelector('.redac-body'), txt = body.innerText;
+      const done = ok => { b.textContent = ok ? 'Copié' : 'Texte sélectionné'; setTimeout(() => { b.textContent = 'Copier'; }, 1600); };
+      const pick = () => { const r = document.createRange(); r.selectNodeContents(body); const s = getSelection(); s.removeAllRanges(); s.addRange(r); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { ok = false; } done(ok); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), pick); else pick();
+    });
+    // Guide : liens « Essayer » et sommaire
+    document.getElementById('mod-guide').addEventListener('click', e => {
+      const b = e.target.closest('[data-try]'); if (b) { const [k, p] = b.dataset.try.split(':'); showModule(k); if (k === 'lp') { document.getElementById('btnEditProblem').click(); loadPreset(Number(p)); startSolver(); } else { graphMods[k].moved = false; graphMods[k].load(Number(p)); graphMods[k].start(); } return; }
+      const a = e.target.closest('a[href^="#g-"]'); if (a) { e.preventDefault(); document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
 
     // Initialisation au chargement

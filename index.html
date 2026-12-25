@@ -459,8 +459,65 @@
       border: 1px solid var(--border);
       width: 100%;
     }
-    .dom-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .dom-item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+    @media (max-width: 560px) {
+      .domains-row { flex-direction: column; align-items: stretch; gap: 8px; }
+      .dom-item { width: 100%; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+      .dom-item:last-child { border-bottom: none; padding-bottom: 0; }
+    }
     .dom-select { min-width: 74px; }
+    .bound-input { width: 58px; padding: 6px 4px; font-size: 12.5px; }
+    .graph-mount svg { width: 100%; max-width: 720px; height: auto; display: block; margin: 0 auto; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+    .graph-legend { margin-top: 10px; font-size: 12.5px; color: var(--text-muted); line-height: 1.6; }
+    .graph-legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin: 0 4px 0 10px; }
+    .int-lab { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--violet-text); cursor: pointer; }
+    .int-lab input { width: 15px; height: 15px; cursor: pointer; }
+    .bb-node { border: 1px solid var(--border); border-left: 5px solid var(--border-strong); border-radius: 12px; background: #fff; padding: 10px 14px; margin: 8px 0; }
+    .bb-node.integer { border-left-color: var(--green); background: #f0fdf4; }
+    .bb-node.branch { border-left-color: var(--blue); }
+    .bb-node.infeasible, .bb-node.unbounded { border-left-color: var(--rose); background: #fef2f2; }
+    .bb-node.pruned { border-left-color: var(--amber-text); background: #fffbeb; }
+    .bb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .bb-id { font-family: var(--font-mono); font-weight: 800; font-size: 14px; color: var(--blue); }
+    .bb-br { font-size: 12.5px; color: var(--text-muted); font-family: var(--font-mono); }
+    .bb-out { font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--border); }
+    .bb-body { margin-top: 6px; font-size: 13px; }
+    .bb-note { margin-top: 4px; font-size: 12.5px; color: var(--text-muted); }
+    .bb-open { margin-top: 8px; }
+    .btn-train-on { background: var(--violet-bg) !important; border-color: var(--violet-border) !important; color: var(--violet-text) !important; font-weight: 800; }
+    .train-card { border: 2px solid var(--violet-border); background: #faf8ff; }
+    .train-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .train-q { font-size: 15px; font-weight: 800; margin: 6px 0 10px; }
+    .train-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .train-opt { min-width: 64px; font-family: var(--font-mono); font-weight: 800; }
+    .train-opt.ok { background: #dcfce7 !important; border-color: #16a34a !important; color: #166534 !important; }
+    .train-opt.ko { background: #fee2e2 !important; border-color: #dc2626 !important; color: #991b1b !important; }
+    .train-fb { margin-top: 10px; font-size: 13px; line-height: 1.6; }
+    .train-score { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--violet-border); color: var(--violet-text); }
+    #printArea { display: none; }
+    @media print {
+      @page { size: A4; margin: 12mm; }
+      body > *:not(#printArea) { display: none !important; }
+      body { background: #fff !important; }
+      #printArea { display: block !important; color: #111827; font-size: 11.5px; }
+      #printArea, #printArea * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #printArea h1 { font-size: 20px; margin: 0 0 2px; }
+      #printArea h2 { font-size: 15px; margin: 18px 0 6px; border-bottom: 2px solid #2563eb; padding-bottom: 3px; }
+      #printArea h3 { font-size: 13px; margin: 0 0 4px; }
+      .print-step { break-inside: avoid; page-break-inside: avoid; margin: 0 0 14px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+      .print-phase { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #2563eb; letter-spacing: .04em; }
+      .print-desc { font-size: 11.5px; line-height: 1.5; margin: 3px 0 6px; }
+      .print-tables { display: flex; flex-wrap: wrap; gap: 10px; }
+      .print-tables > div { flex: 1 1 45%; min-width: 0; }
+      .print-cap { font-size: 10.5px; font-weight: 800; color: #374151; margin: 2px 0; }
+      #printArea table.simplex-table { font-size: 10px; }
+      #printArea .bb-node { break-inside: avoid; }
+      #printArea .bb-open { display: none; }
+      #printArea .table-scroll { overflow: visible !important; }
+      #printArea svg { max-width: 560px; }
+    }
+    .bound-pair { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .bound-lab { font-size: 11px; color: var(--text-light); font-weight: 700; }
 
     .constraints-list {
       display: flex;
@@ -1424,6 +1481,16 @@
             <span class="preset-formula">Max Z = 2x₁ − 3x₂ &nbsp;(x₂ libre)</span>
             <span class="preset-meta">x₂ = x₂⁺ − x₂⁻ • Optimum : x₁ = 1, x₂ = −3, Z* = 11</span>
           </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(9)">
+            <span class="preset-title">Exemple 10 — bornes générales</span>
+            <span class="preset-formula">Min Z = 2x₁ + 3x₂ &nbsp;(1 ≤ x₁ ≤ 4, x₂ ≤ 3)</span>
+            <span class="preset-meta">Décalage x₁ = 1 + x₁′, réflexion x₂ = 3 − x₂′</span>
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(10)">
+            <span class="preset-title">Exemple 11 — variables entières</span>
+            <span class="preset-formula">Max Z = 5x₁ + 4x₂ &nbsp;(x₁, x₂ ∈ ℤ)</span>
+            <span class="preset-meta">Branch &amp; bound : relaxation (3 ; 3/2), optimum entier (4 ; 0), Z* = 20</span>
+          </button>
           <button type="button" class="preset-btn" onclick="loadPreset(8)">
             <span class="preset-title">Exemple 9 — variable ≤ 0</span>
             <span class="preset-formula">Min Z = 2x₁ − x₂ &nbsp;(x₂ ≤ 0)</span>
@@ -1437,7 +1504,7 @@
         <div class="card-header">
           <div>
             <h2 class="section-title">Définir le programme linéaire</h2>
-            <p class="section-sub">Maximisation ou minimisation sous contraintes ≤, ≥ ou = (bᵢ de signe quelconque) avec des variables xⱼ ≥ 0, xⱼ ≤ 0 ou libres (de signe quelconque) — entiers, décimaux ou fractions acceptés. Les ≥ et = déclenchent la méthode des deux phases.</p>
+            <p class="section-sub">Maximisation ou minimisation sous contraintes ≤, ≥ ou = (bᵢ de signe quelconque) avec des variables xⱼ ≥ 0, ≤ 0, libres ou bornées (ℓ ≤ xⱼ ≤ u) — entiers, décimaux ou fractions acceptés. Les ≥ et = déclenchent la méthode des deux phases.</p>
           </div>
           <div class="dim-selectors">
             <label>
@@ -1471,7 +1538,7 @@
 
         <!-- Signe des variables -->
         <div class="form-block">
-          <label class="form-label">Signe des variables (≥ 0 par défaut ; ≤ 0 ou libre si besoin)</label>
+          <label class="form-label">Signe, bornes et variables entières (≥ 0 par défaut ; « min » / « max » facultatifs : ℓ ≤ xⱼ ≤ u ; case ℤ : xⱼ entière)</label>
           <div id="domainsContainer" class="domains-row"></div>
         </div>
 
@@ -1497,7 +1564,33 @@
     <!-- =================================================================== -->
     <!-- VUE 2 : RÉSOLUTION PAS À PAS                                        -->
     <!-- =================================================================== -->
+    <!-- Variables entières : séparation-évaluation -->
+    <section id="bbSection" class="solver-container hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">Variables entières — séparation et évaluation (branch &amp; bound)</h2>
+            <p class="section-sub">On résout la relaxation continue avec le simplexe, puis on sépare sur une variable entière fractionnaire.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnBBPrint" type="button" class="btn btn-subtle">🖨 Exporter / PDF</button>
+            <button id="btnBBEdit" type="button" class="btn btn-subtle">Modifier le problème</button>
+          </div>
+        </div>
+        <div id="bbResult"></div>
+        <div class="pedagogical-note" style="margin-top:12px;"><span class="note-dot">i</span>
+          <div><strong>Principe.</strong> (1) Résoudre la <strong>relaxation continue</strong> (on oublie « entier »). (2) Si toutes les variables entières sont entières : <strong>solution candidate</strong> (on garde la meilleure). (3) Sinon on choisit une variable fractionnaire <span class="mono">xⱼ = v</span> et on crée deux sous-problèmes : <span class="mono">xⱼ ≤ ⌊v⌋</span> et <span class="mono">xⱼ ≥ ⌊v⌋ + 1</span> (aucune solution entière n'est perdue). (4) Un sous-problème est <strong>élagué</strong> s'il est infaisable ou si sa relaxation n'améliore pas la meilleure solution entière connue. Chaque nœud ci-dessous ouvre son propre simplexe pas à pas.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="section-title" style="margin-bottom:6px;">Arbre de recherche (exploration en profondeur, branche « ≤ » d'abord)</h3>
+        <div id="bbTree"></div>
+      </div>
+    </section>
+
     <section id="solverSection" class="solver-container hidden">
+
+      <div id="bbBanner" class="card hidden" style="background:var(--violet-bg); border-color:var(--violet-border); color:var(--violet-text); font-size:13px;"></div>
 
       <!-- Barre de navigation collante -->
       <div class="nav-bar">
@@ -1509,6 +1602,13 @@
             <button id="btnSkipLine" type="button" class="btn btn-subtle">Sauter la ligne</button>
             <button id="btnSkipIter" type="button" class="btn btn-subtle">Sauter l'itération</button>
             <button id="btnGoEnd" type="button" class="btn btn-subtle">Aller à la fin</button>
+            <button id="btnPrint" type="button" class="btn btn-subtle" title="Ouvrir la boîte d'impression : choisissez « Enregistrer en PDF »">🖨 Exporter / PDF</button>
+            <select id="printMode" class="op-select" style="width:auto; font-size:12px; padding:7px 8px;" aria-label="Contenu de l'export">
+              <option value="lines">Une étape par ligne</option>
+              <option value="iters">Condensé (itérations)</option>
+            </select>
+            <button id="btnTraining" type="button" class="btn btn-subtle" title="Prédire la variable entrante et sortante avant chaque pivot">🎓 Entraînement</button>
+            <button id="btnBackTree" type="button" class="btn btn-subtle hidden">← Arbre B&amp;B</button>
             <button id="btnEditProblem" type="button" class="btn btn-subtle">Modifier le problème</button>
           </div>
 
@@ -1553,6 +1653,9 @@
         <div id="standardFormContent" class="standard-form-box"></div>
       </div>
 
+      <!-- Mode entraînement -->
+      <div id="trainCard" class="card train-card hidden"></div>
+
       <!-- Barre d'options des tableaux -->
       <div class="tables-toolbar">
         <label class="checkbox-label">
@@ -1592,6 +1695,21 @@
         </div>
       </div>
 
+      <!-- Représentation graphique (2 variables) -->
+      <div id="graphCard" class="card hidden">
+        <div class="card-header">
+          <div>
+            <h3 class="section-title" style="margin-bottom:2px;">Représentation graphique</h3>
+            <p class="section-sub">Le simplexe se déplace de sommet en sommet de la région admissible.</p>
+          </div>
+          <label class="checkbox-label"><input id="chkShowGraph" type="checkbox" checked /><span>Afficher</span></label>
+        </div>
+        <div id="graphBody">
+          <div id="graphMount" class="graph-mount"></div>
+          <div id="graphLegend" class="graph-legend"></div>
+        </div>
+      </div>
+
       <!-- Récapitulatif / Solution optimale -->
       <div id="summaryCard" class="card summary-card hidden">
         <div id="summaryContent"></div>
@@ -1599,6 +1717,8 @@
 
     </section>
   </main>
+
+  <div id="printArea" aria-hidden="true"></div>
 
   <footer class="app-footer">
     Simplexe Pas à Pas — Application pédagogique 100 % autonome • Arithmétique rationnelle exacte (BigInt)
@@ -1780,6 +1900,25 @@
         ops: ['ge', 'ge'],
         b: ['3', '-2'],
       },
+      {
+        // Bornes générales : 1 ≤ x₁ ≤ 4 et x₂ ≤ 3 (borne supérieure seule)
+        n: 2, m: 2, sense: 'min',
+        c: ['2', '3'],
+        doms: ['pos', 'free'],
+        lo: ['1', ''], hi: ['4', '3'],
+        A: [['1', '1'], ['1', '-1']],
+        ops: ['ge', 'le'],
+        b: ['3', '2'],
+      },
+      {
+        // Variables entières : la relaxation donne (3 ; 3/2), l'optimum entier est (4 ; 0)
+        n: 2, m: 2,
+        c: ['5', '4'],
+        ints: [true, true],
+        A: [['6', '4'], ['1', '2']],
+        ops: ['le', 'le'],
+        b: ['24', '6'],
+      },
     ];
 
 
@@ -1842,8 +1981,10 @@
 
       // Mémoriser la saisie en cours avant de reconstruire la grille
       const typed = {};
+      const typedInt = {};
       if (!values) {
         document.querySelectorAll('.coeff-input, .op-select').forEach(el => { typed[el.id] = el.value; });
+        document.querySelectorAll('.int-check').forEach(el => { typedInt[el.id] = el.checked; });
       }
 
       // Signe de chaque variable
@@ -1854,7 +1995,10 @@
           + `<select id="dom_${j}" class="op-select dom-select" aria-label="Signe de x${j + 1}">`
           + `<option value="pos"${d === 'pos' ? ' selected' : ''}>≥ 0</option>`
           + `<option value="neg"${d === 'neg' ? ' selected' : ''}>≤ 0</option>`
-          + `<option value="free"${d === 'free' ? ' selected' : ''}>libre</option></select></span>`;
+          + `<option value="free"${d === 'free' ? ' selected' : ''}>libre</option></select>`
+          + `<span class="bound-pair"><span class="bound-lab">min</span><input type="text" id="lo_${j}" value="${(values && values.lo && values.lo[j]) || ''}" class="coeff-input bound-input" placeholder="—" aria-label="Borne inférieure de x${j + 1} (facultative)" /></span>`
+          + `<span class="bound-pair"><span class="bound-lab">max</span><input type="text" id="hi_${j}" value="${(values && values.hi && values.hi[j]) || ''}" class="coeff-input bound-input" placeholder="—" aria-label="Borne supérieure de x${j + 1} (facultative)" /></span>`
+          + `<label class="int-lab" title="Variable entière (branch and bound)"><input type="checkbox" id="int_${j}" class="int-check"${values && values.ints && values.ints[j] ? ' checked' : ''} />ℤ</label></span>`;
       }
       document.getElementById('domainsContainer').innerHTML = domHtml;
 
@@ -1899,6 +2043,10 @@
         const el = document.getElementById(id);
         if (el) el.value = value;
       }
+      for (const [id, value] of Object.entries(typedInt)) {
+        const el = document.getElementById(id);
+        if (el) el.checked = value;
+      }
     }
 
     function readField(id, label) {
@@ -1940,8 +2088,17 @@
       }
       const sense = document.getElementById('sense').value;
       const doms = [];
-      for (let j = 0; j < n; j++) doms.push(document.getElementById(`dom_${j}`).value);
-      return { n, m, c, A, b, ops, sense, doms };
+      const lo = [], hi = [];
+      for (let j = 0; j < n; j++) {
+        doms.push(document.getElementById(`dom_${j}`).value);
+        const l = document.getElementById(`lo_${j}`).value.trim();
+        const h = document.getElementById(`hi_${j}`).value.trim();
+        lo.push(l === '' ? null : readField(`lo_${j}`, `Borne inférieure de x${subIndex(j + 1)}`));
+        hi.push(h === '' ? null : readField(`hi_${j}`, `Borne supérieure de x${subIndex(j + 1)}`));
+      }
+      const ints = [];
+      for (let j = 0; j < n; j++) ints.push(document.getElementById(`int_${j}`).checked);
+      return { n, m, c, A, b, ops, sense, doms, lo, hi, ints };
     }
 
 
@@ -2003,40 +2160,73 @@
       });
     }
 
-    // Variables de signe quelconque → variables ≥ 0 :
-    //   xⱼ ≤ 0   :  xⱼ = −xⱼ′            (colonne et coût de xⱼ changés de signe)
-    //   xⱼ libre :  xⱼ = xⱼ⁺ − xⱼ⁻        (deux colonnes opposées)
+    // Variables de décision → variables ≥ 0 (changement de variable).
+    // Bornes effectives (ℓ, u) = bornes saisies, sinon celles du signe (≥ 0 : [0,∞[ ; ≤ 0 : ]−∞,0] ; libre : ℝ) :
+    //   ℓ fini           :  xⱼ = ℓ + xⱼ′   (décalage), et si u fini, contrainte supplémentaire xⱼ′ ≤ u − ℓ
+    //   ℓ = −∞, u fini   :  xⱼ = u − xⱼ′   (réflexion ; u = 0 : xⱼ = −xⱼ′)
+    //   ℓ = −∞, u = +∞   :  xⱼ = xⱼ⁺ − xⱼ⁻ (variable libre)
+    // Le décalage change les seconds membres (bᵢ − Σ aᵢⱼ·ℓⱼ) et ajoute une constante z₀ = Σ cⱼ·ℓⱼ à Z.
     function expandVariables(prob) {
       const nOrig = prob.c.length;
+      const m0 = prob.A.length;
       const doms = prob.doms || prob.c.map(() => 'pos');
-      const vars = [];
-      for (let j = 0; j < nOrig; j++) {
-        const base = `x${subIndex(j + 1)}`;
-        if (doms[j] === 'neg') vars.push({ name: base + '′', orig: j, sign: -1 });
-        else if (doms[j] === 'free') { vars.push({ name: base + '⁺', orig: j, sign: 1 }); vars.push({ name: base + '⁻', orig: j, sign: -1 }); }
-        else vars.push({ name: base, orig: j, sign: 1 });
-      }
-      const c = vars.map(v => (v.sign === 1 ? prob.c[v.orig] : prob.c[v.orig].neg()));
-      const A = prob.A.map(row => vars.map(v => (v.sign === 1 ? row[v.orig] : row[v.orig].neg())));
-      const names = vars.map(v => v.name);
       const origNames = Array.from({ length: nOrig }, (_, j) => `x${subIndex(j + 1)}`);
-      const changed = doms.some(d => d !== 'pos');
-      const substs = [];
+      const vars = [], kinds = [], offsets = [], lo = [], hi = [], substs = [], extra = [];
       for (let j = 0; j < nOrig; j++) {
         const o = origNames[j];
-        if (doms[j] === 'neg') substs.push({ kind: 'neg', html: `<span class="mono">${o} = −${o}′</span> avec <span class="mono">${o}′ ≥ 0</span>` });
-        else if (doms[j] === 'free') substs.push({ kind: 'free', html: `<span class="mono">${o} = ${o}⁺ − ${o}⁻</span> avec <span class="mono">${o}⁺, ${o}⁻ ≥ 0</span>` });
+        const uLo = prob.lo && prob.lo[j] ? prob.lo[j] : null;
+        const uHi = prob.hi && prob.hi[j] ? prob.hi[j] : null;
+        const l = uLo !== null ? uLo : (doms[j] === 'pos' ? ZERO : null);
+        const h = uHi !== null ? uHi : (doms[j] === 'neg' ? ZERO : null);
+        lo.push(l); hi.push(h);
+        if (l !== null) {
+          const plain = l.isZero();
+          kinds.push(plain ? 'plain' : 'shift'); offsets.push(l);
+          vars.push({ name: plain ? o : o + '′', orig: j, sign: 1 });
+          if (!plain) substs.push({ kind: 'shift', label: 'Borne inférieure', html: `<span class="mono">${o} = ${l.format()} + ${o}′</span> avec <span class="mono">${o}′ ≥ 0</span>` });
+          if (h !== null) {
+            extra.push({ varIdx: vars.length - 1, b: h.sub(l), orig: j });
+            substs.push({ kind: 'ub', label: 'Borne supérieure', html: `<span class="mono">${o} ≤ ${h.format()}</span> devient la contrainte <span class="mono">${o}${plain ? '' : '′'} ≤ ${h.sub(l).format()}</span>` });
+          }
+        } else if (h !== null) {
+          kinds.push(h.isZero() ? 'neg' : 'refl'); offsets.push(h);
+          vars.push({ name: o + '′', orig: j, sign: -1 });
+          substs.push({ kind: h.isZero() ? 'neg' : 'refl', label: h.isZero() ? 'Variable négative' : 'Borne supérieure seule', html: `<span class="mono">${o} = ${h.isZero() ? '−' : h.format() + ' − '}${o}′</span> avec <span class="mono">${o}′ ≥ 0</span>` });
+        } else {
+          kinds.push('free'); offsets.push(ZERO);
+          vars.push({ name: o + '⁺', orig: j, sign: 1 });
+          vars.push({ name: o + '⁻', orig: j, sign: -1 });
+          substs.push({ kind: 'free', label: 'Variable libre', html: `<span class="mono">${o} = ${o}⁺ − ${o}⁻</span> avec <span class="mono">${o}⁺, ${o}⁻ ≥ 0</span>` });
+        }
       }
-      return { vars, names, n: vars.length, c, A, nOrig, doms, origNames, changed, substs };
+      const nv = vars.length;
+      const c = vars.map(v => (v.sign === 1 ? prob.c[v.orig] : prob.c[v.orig].neg()));
+      const A = prob.A.map(row => vars.map(v => (v.sign === 1 ? row[v.orig] : row[v.orig].neg())));
+      const b = prob.b.map((bi, i) => { let r = bi; for (let j = 0; j < nOrig; j++) if (!offsets[j].isZero()) r = r.sub(prob.A[i][j].mul(offsets[j])); return r; });
+      const ops = (prob.ops || prob.b.map(() => 'le')).slice();
+      extra.forEach(e => { A.push(vars.map((_, k) => (k === e.varIdx ? ONE : ZERO))); b.push(e.b); ops.push('le'); });
+      let z0 = ZERO;
+      for (let j = 0; j < nOrig; j++) z0 = z0.add(prob.c[j].mul(offsets[j]));
+      const changed = kinds.some(k => k !== 'plain') || extra.length > 0;
+      const customBounds = !!((prob.lo && prob.lo.some(v => v)) || (prob.hi && prob.hi.some(v => v)));
+      const names = vars.map(v => v.name);
+      const boundText = origNames.map((o, j) => {
+        const l = lo[j], h = hi[j];
+        if (l === null && h === null) return `${o} libre`;
+        if (l !== null && h !== null) return `${l.format()} ≤ ${o} ≤ ${h.format()}`;
+        if (l !== null) return `${o} ≥ ${l.format()}`;
+        return `${o} ≤ ${h.format()}`;
+      });
+      return { vars, names, n: nv, c, A, b, ops, z0, offsets, lo, hi, kinds, nOrig, m0, doms, origNames, changed, customBounds, substs, extra, boundText };
     }
 
     // Valeurs des variables d'origine à partir des valeurs des variables élargies
     function decisionOf(values, ex) {
       return ex.origNames.map((name, j) => {
         const comps = ex.vars.filter(v => v.orig === j).map(v => ({ name: v.name, val: values[v.name], sign: v.sign }));
-        let value = ZERO;
+        let value = ex.offsets[j];
         comps.forEach(cp => { value = value.add(cp.sign === 1 ? cp.val : cp.val.neg()); });
-        return { name, dom: ex.doms[j], value, comps };
+        return { name, kind: ex.kinds[j], dom: ex.kinds[j], value, comps, offset: ex.offsets[j], text: ex.boundText[j] };
       });
     }
 
@@ -2052,23 +2242,24 @@
     function buildStandardFormHtml(prob, conv) {
       const ex = expandVariables(prob);
       const c = ex.c;
-      const rows = normalizeConstraints({ ...prob, A: ex.A });
+      const rows = normalizeConstraints(ex);
+      const m0 = ex.m0;
       const twoPhase = rows.some(r => r.op !== 'le');
       const xNames = ex.names;
       const lines = [];
       lines.push(`<div><strong>Problème :</strong> ${prob.sense === 'min' ? 'minimiser' : 'maximiser'} Z = ${linearExpr(prob.c, ex.origNames)}</div>`);
       if (ex.changed) {
-        const domTxt = ex.origNames.map((o, j) => `${o} ${ex.doms[j] === 'neg' ? '≤ 0' : ex.doms[j] === 'free' ? 'libre' : '≥ 0'}`).join(', ');
-        lines.push(`<div><strong>Signe des variables :</strong> ${domTxt}</div>`);
-        ex.substs.forEach(sb => lines.push(`<div style="color:var(--amber-text);">${sb.kind === 'free' ? 'Variable libre' : 'Variable négative'} &nbsp;⟹&nbsp; on pose ${sb.html}</div>`));
+        lines.push(`<div><strong>Signe et bornes des variables :</strong> ${ex.boundText.map((t, j) => (ex.lo[j] !== null && ex.lo[j].isZero() && ex.hi[j] === null ? `${ex.origNames[j]} ≥ 0` : t)).join(', ')}</div>`);
+        ex.substs.forEach(sb => lines.push(`<div style="color:var(--amber-text);">${sb.label} &nbsp;⟹&nbsp; ${sb.kind === 'ub' ? '' : 'on pose '}${sb.html}</div>`));
+        if (!ex.z0.isZero()) lines.push(`<div style="color:var(--amber-text);">Le décalage ajoute une constante : <span class="mono">Z = z₀ + …</span> avec <span class="mono">z₀ = Σ cⱼ·ℓⱼ = ${ex.z0.format()}</span> (elle apparaît dans la colonne <span class="mono">b</span> de la ligne Z).</div>`);
       }
 
       if (conv === 'fr') {
-        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention francophone) :</strong> ${linearExpr(c, xNames)} − Z = 0</div>`);
+        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention francophone) :</strong> ${linearExpr(c, xNames)} − Z = ${ex.z0.neg().format()}</div>`);
       } else {
         const tail = linearExpr(c.map(v => v.neg()), xNames);
         const shown = tail.startsWith('−') ? `− ${tail.slice(1)}` : `+ ${tail}`;
-        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention anglo-saxonne) :</strong> Z ${shown} = 0</div>`);
+        lines.push(`<div><strong style="color:var(--blue);">Objectif (convention anglo-saxonne) :</strong> Z ${shown} = ${ex.z0.format()}</div>`);
       }
 
       const allVars = xNames.slice();
@@ -2076,15 +2267,17 @@
       rows.forEach((r, i) => {
         const e = `e${subIndex(i + 1)}`;
         const a = `a${subIndex(i + 1)}`;
-        const original = `${linearExpr(prob.A[i], ex.origNames)} ${OP_SYMBOL[prob.ops[i]]} ${prob.b[i].format()}`;
+        const lab = i < m0 ? `C${i + 1}` : `B${i - m0 + 1}`;
+        const original = `${linearExpr(ex.A[i], xNames)} ${OP_SYMBOL[ex.ops[i]]} ${ex.b[i].format()}`;
         if (r.flipped) {
-          lines.push(`<div style="color:var(--amber-text);">(C${i + 1}) &nbsp; ${original} &nbsp;⟹&nbsp; <strong>second membre négatif</strong> : on multiplie par −1 (le sens de l'inégalité s'inverse)</div>`);
+          lines.push(`<div style="color:var(--amber-text);">(${lab}) &nbsp; ${original} &nbsp;⟹&nbsp; <strong>second membre négatif</strong> : on multiplie par −1 (le sens de l'inégalité s'inverse)</div>`);
         }
         let tail = '';
         if (r.op === 'le') { tail = ` + <strong style="color:var(--green);">${e}</strong>`; allVars.push(e); }
         else if (r.op === 'ge') { tail = ` − <strong style="color:var(--green);">${e}</strong> + <strong style="color:var(--rose);">${a}</strong>`; allVars.push(e); aNames.push(a); }
         else { tail = ` + <strong style="color:var(--rose);">${a}</strong>`; aNames.push(a); }
-        lines.push(`<div>(C${i + 1}) &nbsp; ${linearExpr(r.a, xNames)}${tail} = ${r.b.format()}</div>`);
+        const note = i >= m0 ? ` <span style="color:var(--text-light); font-size:12px;">(borne supérieure de ${ex.origNames[ex.extra[i - m0].orig]})</span>` : '';
+        lines.push(`<div>(${lab}) &nbsp; ${linearExpr(r.a, xNames)}${tail} = ${r.b.format()}${note}</div>`);
       });
       allVars.push(...aNames);
       lines.push(`<div style="color:var(--text-light); font-size:12px;">${allVars.join(', ')} ≥ 0</div>`);
@@ -2194,13 +2387,154 @@
         : `Aucune variable hors base n'a un coefficient nul sur la ligne Z${ex.changed ? ' (hors jumelles x⁺/x⁻ d\'une même variable libre)' : ''} : la solution optimale est <strong>unique</strong>.` };
     }
 
+    // ------------------------------------------------------------------
+    // DUALITÉ & SENSIBILITÉ (à partir du tableau optimal de la phase 2)
+    // ------------------------------------------------------------------
+    function fracInverse(M) {
+      const k = M.length;
+      const A = M.map((r, i) => [...r, ...Array.from({ length: k }, (_, j) => (i === j ? ONE : ZERO))]);
+      for (let c = 0; c < k; c++) {
+        let p = -1;
+        for (let r = c; r < k; r++) if (!A[r][c].isZero()) { p = r; break; }
+        if (p < 0) return null;
+        [A[c], A[p]] = [A[p], A[c]];
+        const pv = A[c][c];
+        A[c] = A[c].map(v => v.div(pv));
+        for (let r = 0; r < k; r++) {
+          if (r !== c && !A[r][c].isZero()) {
+            const f = A[r][c];
+            A[r] = A[r].map((v, q) => v.sub(f.mul(A[c][q])));
+          }
+        }
+      }
+      return A.map(r => r.slice(k));
+    }
+
+    function computeDuality(prob, ex, rows, table, basis, cols, alive, conv, zStar) {
+      const isFr = conv === 'fr';
+      const isMin = prob.sense === 'min';
+      const rhs = cols.length - 1;
+      const mC = table.length - 1;
+      const nCons = rows.length;
+      const m0 = ex.m0;
+      if (alive.length !== mC) return null;
+      const slackIdx = {};
+      rows.forEach((r, i) => { slackIdx[`e${subIndex(i + 1)}`] = i; });
+      const colVec = (name, i) => {
+        const jx = ex.names.indexOf(name);
+        if (jx >= 0) return rows[i].a[jx];
+        if (name in slackIdx) return slackIdx[name] === i ? (rows[i].op === 'le' ? ONE : ONE.neg()) : ZERO;
+        return ZERO;
+      };
+      const costOf = name => { const jx = ex.names.indexOf(name); return jx >= 0 ? ex.c[jx] : ZERO; };
+      const Bn = basis.slice(0, mC);
+      const Binv = fracInverse(alive.map(i => Bn.map(nm => colVec(nm, i))));
+      if (!Binv) return null;
+      const cB = Bn.map(costOf);
+      const yPrime = Array(nCons).fill(ZERO);
+      alive.forEach((i, p) => { yPrime[i] = cB.reduce((acc, cq, q) => acc.add(cq.mul(Binv[q][p])), ZERO); });
+      const y = yPrime.map((v, i) => (rows[i].flipped ? v.neg() : v));
+      // contrôle : Z* = z₀ + Σ y′ᵢ·b′ᵢ
+      let zCheck = ex.z0;
+      rows.forEach((r, i) => { zCheck = zCheck.add(yPrime[i].mul(r.b)); });
+
+      // --- intervalles de stabilité du second membre bᵢ (base inchangée)
+      const xB = Bn.map((_, q) => table[q][rhs]);
+      const rhsInfo = [];
+      for (let i = 0; i < m0; i++) {
+        const p = alive.indexOf(i);
+        const origB = prob.b[i];
+        const op = prob.ops[i];
+        if (p < 0) { rhsInfo.push({ redundant: true, price: ZERO, b: origB, op }); continue; }
+        let dlo = null, dhi = null;
+        for (let q = 0; q < mC; q++) {
+          const col = Binv[q][p];
+          if (col.isZero()) continue;
+          const t = xB[q].div(col).neg();
+          if (col.isPos()) { if (dlo === null || t.cmp(dlo) > 0) dlo = t; }
+          else if (dhi === null || t.cmp(dhi) < 0) dhi = t;
+        }
+        let lo = dlo, hi = dhi;
+        if (rows[i].flipped) { lo = dhi === null ? null : dhi.neg(); hi = dlo === null ? null : dlo.neg(); }
+        rhsInfo.push({ redundant: false, unsure: alive.length < nCons, price: y[i], b: origB, op, lo: lo === null ? null : origB.add(lo), hi: hi === null ? null : origB.add(hi) });
+      }
+
+      // --- intervalles de stabilité des coûts cⱼ (base inchangée)
+      const nonbasic = [];
+      cols.slice(0, rhs).forEach((nm, m) => { if (!Bn.includes(nm)) nonbasic.push({ nm, m }); });
+      const dOf = m => (isFr ? table[mC][m] : table[mC][m].neg());
+      const costInfo = ex.origNames.map((nm, j) => {
+        const sj = name => { const v = ex.vars.find(w => w.name === name); return v && v.orig === j ? v.sign : 0; };
+        let dlo = null, dhi = null;
+        for (const { nm: mn, m } of nonbasic) {
+          let g = new Fraction(sj(mn));
+          Bn.forEach((bn, r) => { const sb = sj(bn); if (sb !== 0) g = g.sub(new Fraction(sb).mul(table[r][m])); });
+          const D = isMin ? dOf(m).neg() : dOf(m);
+          const G = isMin ? g.neg() : g;
+          if (G.isZero()) continue;
+          const t = D.neg().div(G);
+          if (G.isPos()) { if (dhi === null || t.cmp(dhi) < 0) dhi = t; }
+          else if (dlo === null || t.cmp(dlo) > 0) dlo = t;
+        }
+        return { name: nm, c: prob.c[j], lo: dlo === null ? null : prob.c[j].add(dlo), hi: dhi === null ? null : prob.c[j].add(dhi) };
+      });
+
+      // --- coûts réduits des variables de décision hors base
+      const reduced = nonbasic.filter(o => ex.names.includes(o.nm)).map(o => ({ name: o.nm, d: dOf(o.m) }));
+
+      // --- programme dual (seulement sans bornes personnalisées)
+      let dual = null;
+      if (!ex.customBounds) {
+        const m = prob.A.length;
+        const yNames = Array.from({ length: m }, (_, i) => `y${subIndex(i + 1)}`);
+        const ySign = prob.ops.map(op => (op === 'eq' ? 'free' : isMin ? (op === 'ge' ? 'pos' : 'neg') : (op === 'le' ? 'pos' : 'neg')));
+        let feasible = ySign.every((sg, i) => sg === 'free' || (sg === 'pos' ? !y[i].isNeg() : !y[i].isPos()));
+        const cons = ex.origNames.map((nm, j) => {
+          const coefs = prob.A.map(r => r[j]);
+          const dom = prob.doms ? prob.doms[j] : 'pos';
+          const op = isMin ? (dom === 'pos' ? 'le' : dom === 'neg' ? 'ge' : 'eq') : (dom === 'pos' ? 'ge' : dom === 'neg' ? 'le' : 'eq');
+          let lhs = ZERO;
+          coefs.forEach((a, i) => { lhs = lhs.add(a.mul(y[i])); });
+          const cmp = lhs.cmp(prob.c[j]);
+          const ok = op === 'le' ? cmp <= 0 : op === 'ge' ? cmp >= 0 : cmp === 0;
+          if (!ok) feasible = false;
+          return { name: nm, coefs, op, rhs: prob.c[j], lhs, ok, tight: cmp === 0 };
+        });
+        let objVal = ZERO;
+        prob.b.forEach((bi, i) => { objVal = objVal.add(bi.mul(y[i])); });
+        dual = { yNames, ySign, cons, objCoefs: prob.b, objVal, sense: isMin ? 'max' : 'min', feasible };
+      }
+      return { y, rhsInfo, costInfo, reduced, dual, zCheck, zStar, equal: zCheck.cmp(zStar) === 0, m0, hasBounds: ex.changed && (ex.extra.length > 0 || ex.z0.isZero() === false) };
+    }
+
+    // Point (variables d'origine) associé à chaque étape de fin d'itération — utilisé par le graphique (n = 2)
+    const toNum = f => Number(f.num) / Number(f.den);
     function buildSimplexTimeline(prob, conv) {
+      const steps = buildSimplexTimelineCore(prob, conv);
+      if (prob.c.length === 2) {
+        const ex = expandVariables(prob);
+        const hasArt = vals => Object.entries(vals).some(([k, v]) => isArtificial(k) && !v.isZero());
+        steps.forEach(st => {
+          let dec = null, art = false;
+          if (st.isOptimal && st.solution) dec = st.solution.decision;
+          else if (st.iterSolution) { dec = st.iterSolution.decision; art = hasArt(st.iterSolution.values); }
+          else if (st.lineGroupId === 'iter0_init') {
+            const so = extractSolution(st.mainTable, st.mainBasis, st.cols, conv, ex);
+            dec = so.decision; art = hasArt(so.values);
+          }
+          if (dec) { st.pt = dec.map(d => toNum(d.value)); st.ptArt = art; }
+        });
+      }
+      return steps;
+    }
+
+    function buildSimplexTimelineCore(prob, conv) {
       const ex = expandVariables(prob);
       const n = ex.n;
       const c = ex.c;
       const isFr = conv === 'fr';
       const isMin = prob.sense === 'min';
-      const rows = normalizeConstraints({ ...prob, A: ex.A });
+      const rows = normalizeConstraints(ex);
       const twoPhase = rows.some(r => r.op !== 'le');
       const nameE = i => `e${subIndex(i + 1)}`;
       const nameA = i => `a${subIndex(i + 1)}`;
@@ -2229,6 +2563,9 @@
       });
       const zRow = Array(cols.length).fill(ZERO);
       for (let j = 0; j < n; j++) zRow[j] = isFr ? c[j] : c[j].neg();
+      zRow[cols.length - 1] = isFr ? ex.z0.neg() : ex.z0;   // constante z₀ (décalage des bornes inférieures)
+      let alive = rows.map((_, i) => i);   // indice de contrainte de chaque ligne du tableau (les lignes redondantes disparaissent)
+      const deletedCons = [];
       table.push(zRow);
       basis.push('Z');
 
@@ -2246,10 +2583,14 @@
         ? `<strong>Minimisation :</strong> le tableau est construit <strong>exactement comme pour une maximisation</strong> ; seul le critère d'entrée change. On cherche à faire <em>baisser</em> Z : on prend le coefficient de la ligne Z ${isFr ? '<strong>le plus négatif</strong> et on s\'arrête quand ils sont tous <strong>≥ 0</strong>' : '<strong>le plus positif</strong> et on s\'arrête quand ils sont tous <strong>≤ 0</strong>'}.`
         : null;
 
+      const hasKind = k => ex.substs.some(sb => sb.kind === k);
       const varNote = ex.changed
-        ? `<strong>Variables de signe quelconque :</strong> le simplexe suppose toutes les variables <strong>≥ 0</strong>. ` + [
-            ex.substs.some(sb => sb.kind === 'free') ? `Une variable <strong>libre</strong> xⱼ s'écrit comme la différence de deux variables positives, <span class="mono">xⱼ = xⱼ⁺ − xⱼ⁻</span> : leurs colonnes sont <strong>opposées</strong>, et xⱼ⁺ et xⱼ⁻ ne sont jamais utiles en même temps (en base, une seule des deux est non nulle).` : '',
-            ex.substs.some(sb => sb.kind === 'neg') ? `Une variable <strong>négative</strong> (xⱼ ≤ 0) est remplacée par <span class="mono">xⱼ′ = −xⱼ ≥ 0</span> : cela revient à <strong>changer le signe de sa colonne</strong> (contraintes et objectif).` : '',
+        ? `<strong>Changement de variables :</strong> le simplexe suppose toutes les variables <strong>≥ 0</strong>. ` + [
+            hasKind('free') ? `Une variable <strong>libre</strong> xⱼ s'écrit comme la différence de deux variables positives, <span class="mono">xⱼ = xⱼ⁺ − xⱼ⁻</span> : leurs colonnes sont <strong>opposées</strong>, et xⱼ⁺ et xⱼ⁻ ne sont jamais utiles en même temps (en base, une seule des deux est non nulle).` : '',
+            hasKind('neg') ? `Une variable <strong>négative</strong> (xⱼ ≤ 0) est remplacée par <span class="mono">xⱼ′ = −xⱼ ≥ 0</span> : cela revient à <strong>changer le signe de sa colonne</strong> (contraintes et objectif).` : '',
+            hasKind('shift') ? `Une <strong>borne inférieure</strong> ℓ se traite par <strong>décalage</strong> <span class="mono">xⱼ = ℓ + xⱼ′</span> : on retranche aᵢⱼ·ℓ aux seconds membres, et la constante <span class="mono">Σ cⱼℓⱼ</span> passe dans la ligne Z.` : '',
+            hasKind('refl') ? `Une variable bornée seulement par le haut (xⱼ ≤ u) est remplacée par <span class="mono">xⱼ = u − xⱼ′</span>, avec xⱼ′ ≥ 0.` : '',
+            hasKind('ub') ? `Une <strong>borne supérieure</strong> devient une <strong>contrainte supplémentaire</strong> (notée B₁, B₂…) : le simplexe n'a pas de traitement spécial pour elle.` : '',
             `À la fin, on <strong>revient aux variables d'origine</strong>.`
           ].filter(Boolean).join(' ')
         : null;
@@ -2268,9 +2609,9 @@
           if (nGe + nEq) kinds.push(`une <strong>variable artificielle</strong> <span class="mono">+aᵢ</span> pour chaque contrainte ≥ ou =`);
           const flips = anyFlip ? ' Les contraintes à second membre négatif ont d\'abord été multipliées par −1 (le sens de l\'inégalité s\'inverse).' : '';
           const objSentence = isFr
-            ? `En <strong>convention francophone</strong>, la ligne <strong>Z</strong> contient directement les coefficients <strong>+cⱼ</strong> (${c.map(v => v.format()).join(', ')}) et s'annule à droite (Z = 0).`
-            : `En <strong>convention anglo-saxonne</strong> (Z − c·x = 0), la ligne <strong>Z</strong> contient les opposés <strong>−cⱼ</strong> (${c.map(v => v.neg().format()).join(', ')}) et sa colonne <strong>b</strong> donne directement Z.`;
-          const substSentence = ex.changed ? ` Variables de signe quelconque : on pose ${ex.substs.map(sb => sb.html).join(' ; ')}.` : '';
+            ? `En <strong>convention francophone</strong>, la ligne <strong>Z</strong> contient directement les coefficients <strong>+cⱼ</strong> (${c.map(v => v.format()).join(', ')}) ${ex.z0.isZero() ? "et s'annule à droite (Z = 0)" : `et sa colonne <strong>b</strong> vaut <strong>−z₀ = ${ex.z0.neg().format()}</strong> (car Z = z₀ = ${ex.z0.format()} au point de départ)`}.`
+            : `En <strong>convention anglo-saxonne</strong> (Z − c·x = 0), la ligne <strong>Z</strong> contient les opposés <strong>−cⱼ</strong> (${c.map(v => v.neg().format()).join(', ')}) et sa colonne <strong>b</strong> donne directement Z${ex.z0.isZero() ? '' : ` (au départ Z = z₀ = ${ex.z0.format()})`}.`;
+          const substSentence = ex.changed ? ` Changement de variables : ${ex.substs.map(sb => (sb.kind === 'ub' ? '' : 'on pose ') + sb.html).join(' ; ')}.` : '';
           return `${substSentence ? substSentence.trim() + ' ' : ''}On transforme les contraintes en égalités en ajoutant ${kinds.join(', ')}.${flips} ${objSentence}`;
         },
         pedagogicalNote: joinNotes(minNote0, varNote, twoPhase
@@ -2537,6 +2878,8 @@
           if (phase === 2) {
             const sol = extractSolution(table, basis, cols, conv, ex);
             sol.uniqueness = uniquenessMessage(table, basis, cols, ex);
+            try { sol.duality = computeDuality(prob, ex, rows, table, basis, cols, alive, conv, sol.zVal); } catch (e) { sol.duality = null; }
+            sol.bounds = ex.changed ? ex.origNames.map((name, j) => ({ name, lo: ex.lo[j], hi: ex.hi[j] })) : null;
             sol.slacks = rows.map((r, i) => (r.op === 'eq' ? null : { name: nameE(i), kind: r.op === 'le' ? 'écart' : 'surplus' })).filter(Boolean);
             const lastIter = iter;
             push({
@@ -2625,6 +2968,8 @@
               const beforeBasis = [...basis];
               table.splice(r, 1);
               basis.splice(r, 1);
+              deletedCons.push(alive[r]);
+              alive.splice(r, 1);
               push({
                 iteration: iter,
                 phaseLabel: 'Phase 1 • Contrainte redondante',
@@ -3083,6 +3428,264 @@
       });
     }
 
+    function renderDualityHtml(du, prob, zVal) {
+      if (!du) return '';
+      const isMin = prob.sense === 'min';
+      const fmtB = v => (v === null ? '∞' : v.format());
+      const lowInf = v => (v === null ? '−∞' : v.format());
+      const rng = (lo, hi) => `[ ${lowInf(lo)} ; ${hi === null ? '+∞' : hi.format()} ]`;
+      const sgnTxt = sg => (sg === 'pos' ? '≥ 0' : sg === 'neg' ? '≤ 0' : 'libre');
+      const th = 'style="text-align:left;"';
+      let html = `<div class="dual-box" style="margin-top:20px; padding-top:14px; border-top:1px dashed var(--border-strong);">
+        <div style="font-size:13px; font-weight:800; color:var(--blue);">Dualité et analyse de sensibilité</div>`;
+
+      if (du.dual) {
+        const d = du.dual;
+        const lines = [];
+        lines.push(`<div><strong>${d.sense === 'min' ? 'Minimiser' : 'Maximiser'}</strong> W = ${linearExpr(d.objCoefs, d.yNames)}</div>`);
+        d.cons.forEach((cn, j) => {
+          lines.push(`<div>(D${j + 1}) &nbsp; ${linearExpr(cn.coefs, d.yNames)} ${OP_SYMBOL[cn.op]} ${cn.rhs.format()}</div>`);
+        });
+        lines.push(`<div style="color:var(--text-light);">${d.yNames.map((nm, i) => `${nm} ${sgnTxt(d.ySign[i])}`).join(', ')}</div>`);
+        html += `
+        <p style="margin:8px 0 6px; font-size:13px; color:var(--text-muted);">Programme <strong>dual</strong> du problème de départ. Chaque contrainte Cᵢ donne une variable duale <span class="mono">yᵢ</span> (le <strong>prix dual</strong>), chaque variable xⱼ donne une contrainte (Dⱼ).</p>
+        <div class="mono" style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:13px; line-height:1.7;">${lines.join('')}</div>
+        <p style="margin:8px 0 0; font-size:13px; color:var(--text-muted);">Valeurs lues sur le tableau optimal : <span class="mono">${d.yNames.map((nm, i) => `${nm} = ${du.y[i].format()}`).join(', ')}</span>.
+          Dual ${d.feasible ? '<strong style="color:var(--green);">réalisable ✓</strong>' : '<strong style="color:var(--rose);">non réalisable ✗</strong>'} et
+          <span class="mono">W* = ${d.objVal.format()}</span> ${d.objVal.cmp(zVal) === 0 ? `= <span class="mono">Z* = ${zVal.format()}</span> : le <strong>théorème de la dualité forte</strong> est vérifié ✓` : `≠ Z*`}.</p>
+        <div class="table-scroll"><table class="check-table" style="margin-top:8px;">
+          <thead><tr><th ${th}>Contrainte duale</th><th ${th}>Calcul</th><th ${th}>Écart</th><th ${th}>Variable primale xⱼ</th></tr></thead><tbody>
+          ${d.cons.map((cn, j) => `<tr class="mono"><td><strong>D${j + 1}</strong> (${cn.name})</td><td>${cn.lhs.format()} ${OP_SYMBOL[cn.op]} ${cn.rhs.format()}</td><td>${cn.tight ? 'saturée' : 'marge = ' + (cn.op === 'ge' ? cn.lhs.sub(cn.rhs) : cn.rhs.sub(cn.lhs)).format()}</td><td>${du.xVals ? du.xVals[j] : ''}</td></tr>`).join('')}
+          </tbody></table></div>
+        <p style="margin:6px 0 0; font-size:12.5px; color:var(--text-light);"><strong>Écarts complémentaires :</strong> une contrainte non saturée a un prix dual nul (yᵢ = 0) ; une variable xⱼ non nulle rend sa contrainte duale saturée (Dⱼ).</p>`;
+      } else {
+        html += `<p style="margin:8px 0 0; font-size:12.5px; color:var(--text-light);">Le programme dual complet n'est pas affiché quand des <strong>bornes personnalisées</strong> sont utilisées (elles sont traitées par changement de variable). Les prix duaux et les intervalles ci-dessous restent valables pour les contraintes Cᵢ.</p>`;
+      }
+
+      html += `
+        <div style="margin-top:16px; font-size:12px; font-weight:700; color:var(--text-light); text-transform:uppercase;">Prix duaux et stabilité du second membre bᵢ</div>
+        <div class="table-scroll"><table class="check-table" style="margin-top:6px;">
+          <thead><tr><th ${th}>Contrainte</th><th ${th}>Prix dual yᵢ = ∂Z*/∂bᵢ</th><th ${th}>bᵢ actuel</th><th ${th}>Intervalle où le prix reste valable</th></tr></thead><tbody>
+          ${du.rhsInfo.map((r, i) => `<tr class="mono"><td><strong>C${i + 1}</strong> (${OP_SYMBOL[r.op]})</td>
+            <td style="font-weight:800; color:${r.price.isZero() ? 'var(--text-light)' : 'var(--blue)'};">${r.price.format()}</td>
+            <td>${r.b.format()}</td>
+            <td>${r.redundant ? 'contrainte redondante (supprimée en phase 1)' : r.unsure ? 'non garanti : une contrainte redondante a été supprimée (prix dual non unique)' : rng(r.lo, r.hi)}</td></tr>`).join('')}
+          </tbody></table></div>
+        <p style="margin:6px 0 0; font-size:12.5px; color:var(--text-light);">Lecture : si <span class="mono">bᵢ</span> augmente de 1 <strong>dans son intervalle</strong>, le ${isMin ? 'minimum' : 'maximum'} Z* varie de <span class="mono">yᵢ</span>. Une contrainte non saturée a un prix nul : relâcher une ressource qui n'est pas épuisée ne rapporte rien.</p>
+
+        <div style="margin-top:16px; font-size:12px; font-weight:700; color:var(--text-light); text-transform:uppercase;">Stabilité des coûts cⱼ</div>
+        <div class="table-scroll"><table class="check-table" style="margin-top:6px;">
+          <thead><tr><th ${th}>Variable</th><th ${th}>cⱼ actuel</th><th ${th}>Intervalle où la base reste optimale</th></tr></thead><tbody>
+          ${du.costInfo.map(r => `<tr class="mono"><td><strong>${r.name}</strong></td><td>${r.c.format()}</td><td>${rng(r.lo, r.hi)}</td></tr>`).join('')}
+          </tbody></table></div>
+        <p style="margin:6px 0 0; font-size:12.5px; color:var(--text-light);">Tant que cⱼ reste dans son intervalle (les autres données fixes), la <strong>même solution</strong> reste optimale ; seul Z* change. Ces intervalles valent pour la <strong>base finale</strong> (en cas de dégénérescence ou d'optima multiples, ils peuvent être plus étroits que le domaine réel de stabilité).</p>
+        ${du.reduced.length ? `<p style="margin:6px 0 0; font-size:12.5px; color:var(--text-light);"><strong>Coûts réduits</strong> des variables hors base : ${du.reduced.map(r => `<span class="mono">${r.name} : ${r.d.format()}</span>`).join(', ')}.</p>` : ''}
+      </div>`;
+      return html;
+    }
+
+    // ------------------------------------------------------------------
+    // GRAPHIQUE 2D : région admissible, droites, chemin du simplexe, courbe de niveau de Z
+    // ------------------------------------------------------------------
+    const GRAPH_COLORS = ['#2563eb', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#dc2626', '#0d9488'];
+
+    function graphPathUpTo(tl, idx) {
+      const out = [];
+      for (let i = 0; i <= idx && i < tl.length; i++) {
+        const st = tl[i];
+        if (!st.pt) continue;
+        const last = out[out.length - 1];
+        if (last && last.x === st.pt[0] && last.y === st.pt[1] && last.art === st.ptArt) {
+          if (!last.iters.includes(st.iteration)) last.iters.push(st.iteration);
+          continue;
+        }
+        out.push({ x: st.pt[0], y: st.pt[1], art: !!st.ptArt, iters: [st.iteration] });
+      }
+      return out;
+    }
+
+    function niceTicks(lo, hi, target = 6) {
+      const span = hi - lo;
+      const raw = span / target;
+      const p = Math.pow(10, Math.floor(Math.log10(raw)));
+      const f = raw / p;
+      const step = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+      const out = [];
+      for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+      return out;
+    }
+    const fmtTick = v => (Math.abs(v) >= 1e6 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(0) : String(+v.toPrecision(6)));
+
+    function lineSegInView(a1, a2, b, V) {
+      const pts = [];
+      const add = (x, y) => { if (x >= V.xmin - 1e-9 && x <= V.xmax + 1e-9 && y >= V.ymin - 1e-9 && y <= V.ymax + 1e-9) pts.push([x, y]); };
+      if (a2 !== 0) { add(V.xmin, (b - a1 * V.xmin) / a2); add(V.xmax, (b - a1 * V.xmax) / a2); }
+      if (a1 !== 0) { add((b - a2 * V.ymin) / a1, V.ymin); add((b - a2 * V.ymax) / a1, V.ymax); }
+      if (pts.length < 2) return null;
+      let best = [pts[0], pts[1]], bd = -1;
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+        if (d > bd) { bd = d; best = [pts[i], pts[j]]; }
+      }
+      return best;
+    }
+
+    function clipPolygon(poly, h, tol) {
+      const inside = p => { const v = h.a[0] * p[0] + h.a[1] * p[1]; return h.op === 'le' ? v <= h.b + tol : v >= h.b - tol; };
+      const cut = (p, q) => {
+        const vp = h.a[0] * p[0] + h.a[1] * p[1] - h.b, vq = h.a[0] * q[0] + h.a[1] * q[1] - h.b;
+        const t = vp / (vp - vq);
+        return [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
+      };
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length];
+        const ip = inside(p), iq = inside(q);
+        if (ip && iq) out.push(q);
+        else if (ip && !iq) out.push(cut(p, q));
+        else if (!ip && iq) { out.push(cut(p, q)); out.push(q); }
+      }
+      return out;
+    }
+
+    function buildGraphModel(prob, tl) {
+      const ex = expandVariables(prob);
+      const H = [];
+      prob.A.forEach((r, i) => H.push({ a: [toNum(r[0]), toNum(r[1])], b: toNum(prob.b[i]), op: prob.ops[i], label: `C${i + 1}`, kind: 'cons', color: GRAPH_COLORS[i % GRAPH_COLORS.length] }));
+      for (let j = 0; j < 2; j++) {
+        const u = j === 0 ? [1, 0] : [0, 1];
+        if (ex.lo[j] !== null) H.push({ a: u, b: toNum(ex.lo[j]), op: 'ge', label: `${ex.origNames[j]} ≥ ${ex.lo[j].format()}`, kind: 'bound' });
+        if (ex.hi[j] !== null) H.push({ a: u, b: toNum(ex.hi[j]), op: 'le', label: `${ex.origNames[j]} ≤ ${ex.hi[j].format()}`, kind: 'bound' });
+      }
+      const ok = (p) => H.every(h => { const v = h.a[0] * p[0] + h.a[1] * p[1]; const t = 1e-9 * (1 + Math.abs(h.b)); return h.op === 'le' ? v <= h.b + t : h.op === 'ge' ? v >= h.b - t : Math.abs(v - h.b) <= t; });
+      const verts = [];
+      for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) {
+        const d = H[i].a[0] * H[j].a[1] - H[i].a[1] * H[j].a[0];
+        if (Math.abs(d) < 1e-12) continue;
+        const x = (H[i].b * H[j].a[1] - H[i].a[1] * H[j].b) / d;
+        const y = (H[i].a[0] * H[j].b - H[i].b * H[j].a[0]) / d;
+        if (ok([x, y])) verts.push([x, y]);
+      }
+      const pts = [[0, 0], ...verts];
+      tl.forEach(st => { if (st.pt) pts.push(st.pt); });
+      let xmin = Math.min(...pts.map(p => p[0])), xmax = Math.max(...pts.map(p => p[0]));
+      let ymin = Math.min(...pts.map(p => p[1])), ymax = Math.max(...pts.map(p => p[1]));
+      const padx = Math.max((xmax - xmin) * 0.22, 1), pady = Math.max((ymax - ymin) * 0.22, 1);
+      const V = { xmin: xmin - padx, xmax: xmax + padx, ymin: ymin - pady, ymax: ymax + pady };
+      let poly = [[V.xmin, V.ymin], [V.xmax, V.ymin], [V.xmax, V.ymax], [V.xmin, V.ymax]];
+      for (const h of H) {
+        const tol = 1e-9 * (1 + Math.abs(h.b));
+        if (h.op === 'eq') { poly = clipPolygon(poly, { ...h, op: 'le' }, tol * 1e3); poly = clipPolygon(poly, { ...h, op: 'ge' }, tol * 1e3); }
+        else poly = clipPolygon(poly, h, tol);
+        if (!poly.length) break;
+      }
+      return { H, V, poly, c: [toNum(prob.c[0]), toNum(prob.c[1])], sense: prob.sense, names: ex.origNames, hasVerts: verts.length > 0 };
+    }
+
+    function renderGraphSvg(model, path, opts = {}) {
+      const W = 640, Hh = 440, ml = 54, mr = 18, mt = 14, mb = 42;
+      const { V } = model;
+      const sx = x => ml + (x - V.xmin) / (V.xmax - V.xmin) * (W - ml - mr);
+      const sy = y => Hh - mb - (y - V.ymin) / (V.ymax - V.ymin) * (Hh - mt - mb);
+      const kx = (W - ml - mr) / (V.xmax - V.xmin), ky = (Hh - mt - mb) / (V.ymax - V.ymin);
+      const f = v => v.toFixed(1);
+      let g = `<svg viewBox="0 0 ${W} ${Hh}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Représentation graphique du problème">`;
+      g += `<defs><clipPath id="gclip${opts.uid || ''}"><rect x="${ml}" y="${mt}" width="${W - ml - mr}" height="${Hh - mt - mb}"/></clipPath></defs>`;
+      // grille + graduations
+      for (const t of niceTicks(V.xmin, V.xmax)) {
+        g += `<line x1="${f(sx(t))}" y1="${mt}" x2="${f(sx(t))}" y2="${Hh - mb}" stroke="#e5e7eb" stroke-width="1"/><text x="${f(sx(t))}" y="${Hh - mb + 16}" font-size="11" text-anchor="middle" fill="#6b7280">${fmtTick(t)}</text>`;
+      }
+      for (const t of niceTicks(V.ymin, V.ymax)) {
+        g += `<line x1="${ml}" y1="${f(sy(t))}" x2="${W - mr}" y2="${f(sy(t))}" stroke="#e5e7eb" stroke-width="1"/><text x="${ml - 6}" y="${f(sy(t) + 4)}" font-size="11" text-anchor="end" fill="#6b7280">${fmtTick(t)}</text>`;
+      }
+      g += `<text x="${W - mr}" y="${Hh - 6}" font-size="13" font-weight="700" text-anchor="end" fill="#111827">${model.names[0]}</text><text x="${ml - 36}" y="${mt + 10}" font-size="13" font-weight="700" fill="#111827">${model.names[1]}</text>`;
+      g += `<g clip-path="url(#gclip${opts.uid || ''})">`;
+      // région admissible
+      if (model.poly.length >= 2) {
+        g += `<polygon points="${model.poly.map(p => `${f(sx(p[0]))},${f(sy(p[1]))}`).join(' ')}" fill="rgba(37,99,235,0.16)" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round"/>`;
+      }
+      // axes
+      if (V.xmin <= 0 && V.xmax >= 0) g += `<line x1="${f(sx(0))}" y1="${mt}" x2="${f(sx(0))}" y2="${Hh - mb}" stroke="#374151" stroke-width="1.4"/>`;
+      if (V.ymin <= 0 && V.ymax >= 0) g += `<line x1="${ml}" y1="${f(sy(0))}" x2="${W - mr}" y2="${f(sy(0))}" stroke="#374151" stroke-width="1.4"/>`;
+      // droites
+      model.H.forEach(h => {
+        const seg = lineSegInView(h.a[0], h.a[1], h.b, V);
+        if (!seg) return;
+        if (h.kind === 'bound' && h.b === 0) return;
+        g += `<line x1="${f(sx(seg[0][0]))}" y1="${f(sy(seg[0][1]))}" x2="${f(sx(seg[1][0]))}" y2="${f(sy(seg[1][1]))}" stroke="${h.color || '#6b7280'}" stroke-width="${h.kind === 'cons' ? 1.8 : 1.4}" ${h.kind === 'bound' ? 'stroke-dasharray="6 4"' : ''}/>`;
+      });
+      // courbe de niveau de Z + flèche d'amélioration
+      const cur = path.length ? path[path.length - 1] : null;
+      const [c1, c2] = model.c;
+      if (cur && (c1 !== 0 || c2 !== 0)) {
+        const zc = c1 * cur.x + c2 * cur.y;
+        const seg = lineSegInView(c1, c2, zc, V);
+        if (seg) g += `<line x1="${f(sx(seg[0][0]))}" y1="${f(sy(seg[0][1]))}" x2="${f(sx(seg[1][0]))}" y2="${f(sy(seg[1][1]))}" stroke="#16a34a" stroke-width="2" stroke-dasharray="3 5"/>`;
+        const dir = model.sense === 'min' ? -1 : 1;
+        let dx = dir * c1 * kx, dy = -dir * c2 * ky;
+        const L = Math.hypot(dx, dy); dx = dx / L * 46; dy = dy / L * 46;
+        const x0 = sx(cur.x), y0 = sy(cur.y), x1 = x0 + dx, y1 = y0 + dy;
+        const ang = Math.atan2(dy, dx), ah = 9;
+        g += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke="#16a34a" stroke-width="2.6"/><polygon points="${f(x1)},${f(y1)} ${f(x1 - ah * Math.cos(ang - 0.45))},${f(y1 - ah * Math.sin(ang - 0.45))} ${f(x1 - ah * Math.cos(ang + 0.45))},${f(y1 - ah * Math.sin(ang + 0.45))}" fill="#16a34a"/>`;
+      }
+      // chemin
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1], b = path[i];
+        g += `<line x1="${f(sx(a.x))}" y1="${f(sy(a.y))}" x2="${f(sx(b.x))}" y2="${f(sy(b.y))}" stroke="${b.art || a.art ? '#9ca3af' : '#1d4ed8'}" stroke-width="3" ${b.art || a.art ? 'stroke-dasharray="5 4"' : ''}/>`;
+      }
+      path.forEach((p, i) => {
+        const isCur = i === path.length - 1;
+        const col = isCur ? (opts.optimal ? '#16a34a' : '#f97316') : (p.art ? '#9ca3af' : '#1d4ed8');
+        g += `<circle cx="${f(sx(p.x))}" cy="${f(sy(p.y))}" r="${isCur ? 7.5 : 5}" fill="${p.art ? '#fff' : col}" stroke="${col}" stroke-width="2.4"/>`;
+        g += `<text x="${f(sx(p.x) + 9)}" y="${f(sy(p.y) - 9)}" font-size="11" font-weight="700" fill="#111827" stroke="#fff" stroke-width="3" paint-order="stroke">${p.iters.length > 1 ? p.iters[0] + '–' + p.iters[p.iters.length - 1] : p.iters[0]}</text>`;
+      });
+      g += `</g>`;
+      // étiquettes des contraintes (hors clip, au bord)
+      model.H.forEach(h => {
+        if (h.kind !== 'cons') return;
+        const seg = lineSegInView(h.a[0], h.a[1], h.b, V);
+        if (!seg) return;
+        const p = seg[0][0] > seg[1][0] || (seg[0][0] === seg[1][0] && seg[0][1] > seg[1][1]) ? seg[0] : seg[1];
+        g += `<text x="${f(Math.min(Math.max(sx(p[0]), ml + 12), W - mr - 14))}" y="${f(Math.min(Math.max(sy(p[1]) - 5, mt + 12), Hh - mb - 4))}" font-size="12" font-weight="800" fill="${h.color}" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="end">${h.label}</text>`;
+      });
+      g += `<rect x="${ml}" y="${mt}" width="${W - ml - mr}" height="${Hh - mt - mb}" fill="none" stroke="#9ca3af" stroke-width="1"/></svg>`;
+      return g;
+    }
+
+    let graphCache = { tl: null, model: null };
+    function graphHtmlForStep(stepIdx) {
+      if (!currentProblem || currentProblem.c.length !== 2) return null;
+      if (graphCache.tl !== timeline) graphCache = { tl: timeline, model: buildGraphModel(currentProblem, timeline) };
+      const model = graphCache.model;
+      const step = timeline[stepIdx];
+      const path = graphPathUpTo(timeline, stepIdx);
+      const svg = renderGraphSvg(model, path, { optimal: !!step.isOptimal, uid: stepIdx });
+      const cur = path.length ? path[path.length - 1] : null;
+      const isMin = currentProblem.sense === 'min';
+      let msg = '';
+      if (step.isInfeasible) msg = `<br><strong style="color:var(--rose);">Domaine admissible vide :</strong> aucun point ne vérifie toutes les contraintes à la fois.`;
+      else if (step.isUnbounded) msg = `<br><strong style="color:var(--rose);">Problème non borné :</strong> la région admissible s'étend indéfiniment dans le sens de l'amélioration de Z (flèche verte).`;
+      else if (!model.poly.length) msg = `<br><strong style="color:var(--rose);">La région admissible est vide</strong> (les points gris creux de la phase 1 ne sont pas admissibles).`;
+      const here = cur ? `<br><strong>Point actuel :</strong> <span class="mono">(${model.names[0]}, ${model.names[1]}) ≈ (${+cur.x.toPrecision(5)} ; ${+cur.y.toPrecision(5)})</span>${cur.art ? ' — <em>non admissible pour le problème d\'origine (phase 1)</em>' : ''}` : '';
+      const legend = `<span class="sw" style="background:rgba(37,99,235,0.3); border:1.5px solid #2563eb;"></span>région admissible
+        <span class="sw" style="background:#1d4ed8;"></span>chemin du simplexe (numéro = itération)
+        <span class="sw" style="background:#fff; border:2px solid #9ca3af;"></span>point de la phase 1
+        <span class="sw" style="background:#16a34a;"></span>ligne de niveau de Z et sens où Z ${isMin ? 'diminue' : 'augmente'}${here}${msg}`;
+      return { svg, legend };
+    }
+
+    function renderGraph(stepIdx) {
+      const card = document.getElementById('graphCard');
+      const h = graphHtmlForStep(stepIdx);
+      if (!h) { card.classList.add('hidden'); return; }
+      card.classList.remove('hidden');
+      const show = document.getElementById('chkShowGraph').checked;
+      document.getElementById('graphBody').classList.toggle('hidden', !show);
+      if (!show) return;
+      document.getElementById('graphMount').innerHTML = h.svg;
+      document.getElementById('graphLegend').innerHTML = h.legend;
+    }
+
     function renderSolutionSummary(step) {
       const { n, m, A, b, ops } = currentProblem;
       const isMin = currentProblem.sense === 'min';
@@ -3101,16 +3704,20 @@
           </div>`;
 
       if (step.isOptimal && step.solution) {
-        const { values, zVal, inBasis, uniqueness, slacks, decision } = step.solution;
+        const { values, zVal, inBasis, uniqueness, slacks, decision, bounds, duality } = step.solution;
+        if (duality && !duality.xVals) duality.xVals = decision.map(d => d.value.format());
         card.classList.remove('hidden', 'is-bad');
         card.classList.add('is-optimal');
 
         let decHtml = '';
         decision.forEach(d => {
-          const tag = d.dom === 'free' ? 'libre' : d.dom === 'neg' ? '≤ 0' : '';
-          const detail = d.dom === 'pos' ? ''
-            : d.dom === 'neg' ? `= −${d.comps[0].name} = −${fmtParen(d.comps[0].val)}`
-            : `= ${d.comps[0].name} − ${d.comps[1].name} = ${fmtParen(d.comps[0].val)} − ${fmtParen(d.comps[1].val)}`;
+          const tag = d.kind === 'free' ? 'libre' : d.kind === 'neg' ? '≤ 0' : d.text === `${d.name} ≥ 0` ? '' : d.text;
+          const c0 = d.comps[0];
+          const detail = d.kind === 'plain' ? ''
+            : d.kind === 'neg' ? `= −${c0.name} = −${fmtParen(c0.val)}`
+            : d.kind === 'refl' ? `= ${d.offset.format()} − ${c0.name} = ${d.offset.format()} − ${fmtParen(c0.val)}`
+            : d.kind === 'shift' ? `= ${d.offset.format()} + ${c0.name} = ${d.offset.format()} + ${fmtParen(c0.val)}`
+            : `= ${c0.name} − ${d.comps[1].name} = ${fmtParen(c0.val)} − ${fmtParen(d.comps[1].val)}`;
           const inB = d.comps.some(cp => inBasis.has(cp.name));
           decHtml += `
             <div class="var-card">
@@ -3163,6 +3770,27 @@
           `;
         }
 
+        if (bounds) {
+          for (const bd of bounds) {
+            const xv = decision.find(d => d.name === bd.name).value;
+            const add = (lab, op, lim) => {
+              const cmp = xv.cmp(lim);
+              const ok = op === '≥' ? cmp >= 0 : cmp <= 0;
+              const gap = op === '≥' ? xv.sub(lim) : lim.sub(xv);
+              checkRows += `
+            <tr class="mono">
+              <td><strong>${lab}</strong></td>
+              <td>${bd.name} = ${fmtParen(xv)}</td>
+              <td><strong>${xv.format()} ${op} ${lim.format()}</strong></td>
+              <td>marge = ${gap.format()}</td>
+              <td style="color:var(${ok ? '--green' : '--rose'}); font-weight:800;">${!ok ? '✗ Violée' : gap.isZero() ? '✓ Saturée' : '✓ Vérifiée'}</td>
+            </tr>`;
+            };
+            if (bd.lo !== null) add('Borne inf.', '≥', bd.lo);
+            if (bd.hi !== null) add('Borne sup.', '≤', bd.hi);
+          }
+        }
+
         content.innerHTML = `
           ${bigLine('Résultat Final', uniqueness.multiple ? 'Une solution optimale (parmi une infinité)' : 'Solution Optimale Trouvée', isMin ? 'Minimum' : 'Maximum', `Z* = ${zVal.format()}`, false)}
 
@@ -3193,6 +3821,7 @@
               </table>
             </div>
           </div>
+          ${renderDualityHtml(duality, currentProblem, zVal)}
         `;
       } else if (step.isInfeasible && step.infeasible) {
         const { wVal, sumArt, stuck } = step.infeasible;
@@ -3218,7 +3847,7 @@
       } else if (step.iterSolution) {
         const { values, zVal, objName, decision } = step.iterSolution;
         card.classList.remove('hidden', 'is-optimal', 'is-bad');
-        const origPills = decision && decision.some(d => d.dom !== 'pos')
+        const origPills = decision && decision.some(d => d.kind !== 'plain')
           ? `<div style="margin-top:8px; font-size:12.5px; color:var(--text-muted);"><strong>Variables d'origine :</strong> ${decision.map(d => `<span class="z-badge">${d.name} = ${d.value.format()}</span>`).join(' ')}</div>`
           : '';
         const pills = Object.entries(values)
@@ -3340,6 +3969,8 @@
       );
 
       renderSolutionSummary(step);
+      renderGraph(currentStepIdx);
+      renderTraining();
     }
 
     function updateDualLayoutClass(isDual) {
@@ -3361,11 +3992,166 @@
     // =========================================================================
     // 6. CONTRÔLES & NAVIGATION
     // =========================================================================
+    // =========================================================================
+    // 8. VARIABLES ENTIÈRES : SÉPARATION ET ÉVALUATION (branch & bound)
+    //    Chaque nœud = relaxation continue résolue par le simplexe exact ci-dessus.
+    // =========================================================================
+    let bbResult = null;
+    let bbActiveNode = null;
+    const BB_MAX_NODES = 80;
+    const BB_MAX_DEPTH = 14;
+    const BB_MAX_MS = 6000;
+
+    function floorFrac(f) {
+      let q = f.num / f.den;
+      if (f.num < 0n && f.num % f.den !== 0n) q -= 1n;
+      return new Fraction(q, 1n);
+    }
+
+    function runBranchAndBound(prob0, conv) {
+      const isMin = prob0.sense === 'min';
+      const n = prob0.c.length;
+      const names = Array.from({ length: n }, (_, j) => `x${subIndex(j + 1)}`);
+      const nodes = [];
+      let best = null;
+      let truncated = false;
+      let rootStatus = null;
+      const t0 = performance.now();
+      const better = (z, w) => (isMin ? z.cmp(w) < 0 : z.cmp(w) > 0);
+
+      const visit = (prob, parent, branch, depth, path) => {
+        if (nodes.length >= BB_MAX_NODES || depth > BB_MAX_DEPTH || performance.now() - t0 > BB_MAX_MS) { truncated = true; return; }
+        const id = nodes.length;
+        const node = { id, parent, branch, depth, path, prob, outcome: null, z: null, x: null, branchVar: null, children: [], bestBefore: best ? best.z : null };
+        nodes.push(node);
+        const tl = buildSimplexTimeline(prob, conv);
+        const last = tl[tl.length - 1];
+        if (id === 0) rootStatus = last.isOptimal ? 'opt' : last.isUnbounded ? 'unb' : 'inf';
+        if (last.isInfeasible) { node.outcome = 'infeasible'; return; }
+        if (last.isUnbounded) { node.outcome = 'unbounded'; return; }
+        node.z = last.solution.zVal;
+        node.x = last.solution.decision.map(d => d.value);
+        if (best && !better(node.z, best.z)) { node.outcome = 'pruned'; return; }
+        const fi = node.x.findIndex((v, j) => prob.ints[j] && v.den !== 1n);
+        if (fi < 0) {
+          node.outcome = 'integer';
+          node.improved = true;
+          best = { id, z: node.z, x: node.x };
+          return;
+        }
+        node.outcome = 'branch';
+        node.branchVar = fi;
+        const fl = floorFrac(node.x[fi]);
+        const unit = names.map((_, j) => (j === fi ? ONE : ZERO));
+        const mk = (op, val) => ({ ...prob, m: prob.m + 1, A: [...prob.A, unit], b: [...prob.b, val], ops: [...prob.ops, op] });
+        const txtLe = `${names[fi]} ≤ ${fl.format()}`;
+        const txtGe = `${names[fi]} ≥ ${fl.add(ONE).format()}`;
+        node.split = { le: txtLe, ge: txtGe, floor: fl };
+        const c1 = nodes.length;
+        visit(mk('le', fl), id, txtLe, depth + 1, [...path, txtLe]);
+        node.children.push(c1);
+        if (nodes.length < BB_MAX_NODES) {
+          const c2 = nodes.length;
+          visit(mk('ge', fl.add(ONE)), id, txtGe, depth + 1, [...path, txtGe]);
+          node.children.push(c2);
+        } else truncated = true;
+      };
+      visit(prob0, null, null, 0, []);
+      return { nodes, best, truncated, rootStatus, isMin, names, root: nodes[0] };
+    }
+
+    function renderBB() {
+      if (!bbResult) return;
+      const { nodes, best, truncated, rootStatus, isMin, names } = bbResult;
+      const root = nodes[0];
+      const fx = (x, hl) => x.map((v, j) => `${names[j]} = ${j === hl ? `<strong style="color:var(--amber-text);">${v.format()}</strong>` : v.format()}`).join(', ');
+      let res = '';
+      if (rootStatus === 'inf') {
+        res = `<div class="bb-node infeasible"><strong>Problème infaisable</strong> : même la relaxation continue n'a aucune solution, donc il n'y a pas de solution entière non plus.</div>`;
+      } else if (rootStatus === 'unb') {
+        res = `<div class="bb-node unbounded"><strong>Relaxation non bornée</strong> : la relaxation continue n'a pas d'optimum fini ; le problème entier est donc non borné (ou infaisable).</div>`;
+      } else if (best) {
+        const gap = root.z.sub(best.z);
+        res = `<div class="bb-node integer"><div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--green);">Résultat final</div>
+          <div style="font-size:18px; font-weight:800; margin:2px 0;">${isMin ? 'Minimum' : 'Maximum'} entier : Z* = <span class="mono">${best.z.format()}</span></div>
+          <div class="mono">${fx(best.x, -1)}</div>
+          <div class="bb-note">Relaxation continue (P0) : Z = <span class="mono">${root.z.format()}</span> ${gap.isZero() ? '— la relaxation était déjà entière.' : `— l'exigence d'entiers coûte <span class="mono">${gap.cmp(ZERO) < 0 ? gap.neg().format() : gap.format()}</span> sur Z. Solution trouvée au nœud <strong>P${best.id}</strong>.`} ${nodes.length} nœud(s) exploré(s).${truncated ? ` <strong style="color:var(--rose);">Exploration interrompue (limite de ${BB_MAX_NODES} nœuds, de profondeur ${BB_MAX_DEPTH} ou de temps) : le résultat n'est pas garanti optimal. C'est typique d'un domaine non borné.</strong>` : ''}</div></div>`;
+      } else {
+        res = `<div class="bb-node infeasible"><strong>Aucune solution entière admissible</strong> (${nodes.length} nœud(s) explorés).${truncated ? ` <strong>Exploration interrompue (limite de nœuds, de profondeur ou de temps) : domaine probablement non borné.</strong>` : ''}</div>`;
+      }
+      document.getElementById('bbResult').innerHTML = res;
+
+      let tree = '';
+      for (const nd of nodes) {
+        const brTxt = nd.parent === null ? 'relaxation continue du problème de départ' : `P${nd.parent} + ( ${nd.branch} )`;
+        let badge = '', note = '';
+        if (nd.outcome === 'integer') { badge = '✓ solution entière'; note = `Toutes les variables entières sont entières : <strong>nouvelle meilleure solution</strong>, Z = ${nd.z.format()}.`; }
+        else if (nd.outcome === 'branch') { badge = `↳ séparation sur ${names[nd.branchVar]}`; note = `<span class="mono">${names[nd.branchVar]} = ${nd.x[nd.branchVar].format()}</span> n'est pas entier ⟹ deux sous-problèmes : <span class="mono">${nd.split.le}</span> (P${nd.children[0]}) et <span class="mono">${nd.split.ge}</span>${nd.children[1] !== undefined ? ` (P${nd.children[1]})` : ''}.`; }
+        else if (nd.outcome === 'infeasible') { badge = '✗ infaisable'; note = 'Aucun point ne vérifie les contraintes : branche abandonnée.'; }
+        else if (nd.outcome === 'unbounded') { badge = '∞ non borné'; note = 'La relaxation est non bornée.'; }
+        else if (nd.outcome === 'pruned') { badge = '✂ élagué'; note = `Sa relaxation (Z = ${nd.z.format()}) ${isMin ? 'n\'est pas plus petite' : 'ne dépasse pas'} que la meilleure solution entière connue (Z = ${nd.bestBefore.format()}) : aucun de ses sous-problèmes ne peut faire mieux, inutile de les explorer.`; }
+        tree += `<div class="bb-node ${nd.outcome}" style="margin-left:${Math.min(nd.depth, 8) * 22}px;">
+          <div class="bb-head"><span class="bb-id">P${nd.id}</span><span class="bb-br">${brTxt}</span><span class="bb-out">${badge}</span></div>
+          ${nd.z ? `<div class="bb-body mono">Z = ${nd.z.format()} &nbsp;•&nbsp; ${fx(nd.x, nd.outcome === 'branch' ? nd.branchVar : -1)}</div>` : ''}
+          <div class="bb-note">${note}</div>
+          <button type="button" class="btn btn-subtle bb-open" onclick="openBBNode(${nd.id})">Voir le simplexe de ce nœud →</button>
+        </div>`;
+      }
+      document.getElementById('bbTree').innerHTML = tree;
+    }
+
+    function showBBSection() {
+      document.getElementById('setupSection').classList.add('hidden');
+      document.getElementById('solverSection').classList.add('hidden');
+      document.getElementById('bbSection').classList.remove('hidden');
+      document.getElementById('bbBanner').classList.add('hidden');
+      document.getElementById('btnBackTree').classList.add('hidden');
+      bbActiveNode = null;
+      renderBB();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openBBNode(id) {
+      const node = bbResult.nodes[id];
+      bbActiveNode = id;
+      currentProblem = node.prob;
+      timeline = buildSimplexTimeline(node.prob, convention);
+      currentStepIdx = 0;
+      document.getElementById('bbSection').classList.add('hidden');
+      document.getElementById('solverSection').classList.remove('hidden');
+      const banner = document.getElementById('bbBanner');
+      banner.innerHTML = `<strong>Nœud P${id}</strong> du branch &amp; bound — relaxation continue du problème de départ${node.path.length ? ` avec les contraintes de séparation : <span class="mono">${node.path.join(' ; ')}</span> (ajoutées en dernières lignes, C${bbResult.root.prob.A.length + 1}…)` : ''}.`;
+      banner.classList.remove('hidden');
+      document.getElementById('btnBackTree').classList.remove('hidden');
+      renderCurrentStep();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToTree() {
+      document.getElementById('solverSection').classList.add('hidden');
+      document.getElementById('bbSection').classList.remove('hidden');
+      document.getElementById('bbBanner').classList.add('hidden');
+      document.getElementById('btnBackTree').classList.add('hidden');
+      bbActiveNode = null;
+      renderBB();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function startSolver() {
       hideError();
       document.querySelectorAll('.coeff-input.is-invalid').forEach(el => el.classList.remove('is-invalid'));
       try {
         currentProblem = readProblemFromForm();
+        bbResult = null;
+        bbActiveNode = null;
+        document.getElementById('bbSection').classList.add('hidden');
+        document.getElementById('bbBanner').classList.add('hidden');
+        document.getElementById('btnBackTree').classList.add('hidden');
+        if (currentProblem.ints.some(Boolean)) {
+          bbResult = runBranchAndBound(currentProblem, convention);
+          showBBSection();
+          return;
+        }
         timeline = buildSimplexTimeline(currentProblem, convention);
         currentStepIdx = 0;
         document.getElementById('setupSection').classList.add('hidden');
@@ -3377,7 +4163,236 @@
       }
     }
 
+    // =========================================================================
+    // MODE ENTRAÎNEMENT : l'étudiant prédit la variable entrante, la sortante, l'arrêt
+    // =========================================================================
+    let trainingOn = false;
+    let trainTl = null;
+    let trainState = {};
+    let trainScore = { ok: 0, total: 0 };
+
+    function syncTrain() {
+      if (trainTl !== timeline) { trainTl = timeline; trainState = {}; trainScore = { ok: 0, total: 0 }; }
+    }
+
+    function buildTrainingQuestion(idx) {
+      const st = timeline[idx];
+      const nx = timeline[idx + 1];
+      const lab = x => resolveText(x && x.phaseLabel) || '';
+      // 1) variable entrante : la question précède la sous-étape A
+      if (nx && /Sous-étape A/.test(lab(nx)) && nx.highlights && nx.highlights.mainColHighlight) {
+        const T = nx.mainTable, cols = nx.cols, rhs = cols.length - 1;
+        const col = nx.highlights.mainColHighlight.col;
+        const cell = (nx.highlights.mainCells || []).find(c => c.ref === 'enter');
+        const objRow = cell ? cell.row : T.length - 1;
+        const objName = nx.mainBasis[objRow];
+        const best = T[objRow][col];
+        const options = cols.map((nm, j) => ({ id: String(j), label: nm })).filter(o => Number(o.id) < rhs && !isArtificial(o.label));
+        const correct = options.filter(o => T[objRow][Number(o.id)].cmp(best) === 0).map(o => o.id);
+        const rowTxt = options.map(o => `${o.label} : ${T[objRow][Number(o.id)].format()}`).join(' ; ');
+        return {
+          type: 'enter',
+          prompt: `Quelle variable doit <strong>entrer en base</strong> ? (ligne ${objName})`,
+          options, correct,
+          hint: `Ligne ${objName} → <span class="mono">${rowTxt}</span>.<br>Règle : on choisit le ${best.isPos() ? '<strong>plus grand coefficient strictement positif</strong>' : '<strong>coefficient strictement négatif le plus petit</strong> (le plus négatif)'} de cette ligne (les ex æquo sont acceptés).`,
+          explain: () => resolveText(nx.description),
+        };
+      }
+      // 2) variable sortante : question posée pendant la sous-étape A (la colonne entrante est visible)
+      if (/Sous-étape A/.test(lab(st)) && st.highlights && st.highlights.mainColHighlight) {
+        const T = st.mainTable, cols = st.cols, rhs = cols.length - 1;
+        const col = st.highlights.mainColHighlight.col;
+        let pk = -1;
+        for (let k = idx + 1; k < timeline.length; k++) {
+          if (/Sous-étape A/.test(lab(timeline[k]))) break;
+          if (timeline[k].isUnbounded || /_phaseB_sel$/.test(timeline[k].lineGroupId || '')) { pk = k; break; }
+        }
+        if (pk < 0) return null;
+        const rowsIdx = T.map((_, i) => i).filter(i => !isObjLabel(st.mainBasis[i]));
+        const cand = rowsIdx.filter(i => T[i][col].isPos());
+        let correct = ['none'];
+        let min = null;
+        const ratios = {};
+        cand.forEach(i => { ratios[i] = T[i][rhs].div(T[i][col]); if (min === null || ratios[i].cmp(min) < 0) min = ratios[i]; });
+        if (cand.length) correct = cand.filter(i => ratios[i].cmp(min) === 0).map(String);
+        const options = rowsIdx.map(i => ({ id: String(i), label: st.mainBasis[i] }));
+        options.push({ id: 'none', label: 'Aucune (non borné)' });
+        const colName = cols[col];
+        const hintRows = rowsIdx.map(i => T[i][col].isPos() ? `${st.mainBasis[i]} : ${T[i][rhs].format()} / ${T[i][col].format()} = ${ratios[i].format()}` : `${st.mainBasis[i]} : coefficient ${T[i][col].format()} ≤ 0 → ignorée`).join(' ; ');
+        return {
+          type: 'leave',
+          prompt: `La variable <strong>${colName}</strong> entre en base. Quelle variable <strong>sort de la base</strong> ? (ligne du pivot)`,
+          options, correct,
+          hint: `Test du rapport minimum : <span class="mono">${hintRows}</span>.<br>On prend le plus petit ratio <span class="mono">bᵢ / aᵢ${colName}</span> parmi les coefficients <strong>strictement positifs</strong> (ex æquo acceptés).`,
+          explain: () => resolveText(timeline[pk].description),
+        };
+      }
+      // 3) arrêt : la solution est-elle optimale ?
+      if (nx && nx.isOptimal && !st.isOptimal) {
+        const T = st.mainTable, cols = st.cols, rhs = cols.length - 1;
+        if (!T) return null;
+        const objRow = T.length - 1;
+        const rowTxt = cols.slice(0, rhs).map((nm, j) => `${nm} : ${T[objRow][j].format()}`).join(' ; ');
+        return {
+          type: 'stop',
+          prompt: `Peut-on <strong>s'arrêter</strong> : cette solution est-elle optimale ?`,
+          options: [{ id: 'yes', label: 'Oui, optimale' }, { id: 'no', label: 'Non, on continue' }],
+          correct: ['yes'],
+          hint: `Ligne ${st.mainBasis[objRow]} → <span class="mono">${rowTxt}</span>.<br>Critère d'arrêt : ${convention === 'fr' ? 'maximisation → <strong>plus aucun coefficient strictement positif</strong> (minimisation : plus aucun strictement négatif)' : 'maximisation → <strong>plus aucun coefficient strictement négatif</strong> (minimisation : plus aucun strictement positif)'} sur la ligne de l'objectif.`,
+          explain: () => resolveText(nx.description),
+        };
+      }
+      return null;
+    }
+
+    function trainPending() {
+      if (!trainingOn || !timeline.length) return false;
+      syncTrain();
+      const q = buildTrainingQuestion(currentStepIdx);
+      if (!q) return false;
+      const sts = trainState[currentStepIdx];
+      return !(sts && sts.answered);
+    }
+
+    function answerTraining(choice) {
+      syncTrain();
+      const q = buildTrainingQuestion(currentStepIdx);
+      if (!q) return;
+      const sts = trainState[currentStepIdx] || (trainState[currentStepIdx] = {});
+      if (sts.answered) return;
+      sts.answered = true;
+      sts.choice = choice;
+      sts.gaveUp = choice === null;
+      sts.correct = choice !== null && q.correct.includes(String(choice));
+      trainScore.total++;
+      if (sts.correct) trainScore.ok++;
+      renderTraining();
+    }
+
+    function toggleTrainHint() {
+      syncTrain();
+      const sts = trainState[currentStepIdx] || (trainState[currentStepIdx] = {});
+      sts.hint = !sts.hint;
+      renderTraining();
+    }
+
+    function renderTraining() {
+      const card = document.getElementById('trainCard');
+      document.getElementById('btnTraining').classList.toggle('btn-train-on', trainingOn);
+      if (!trainingOn) { card.classList.add('hidden'); return; }
+      syncTrain();
+      card.classList.remove('hidden');
+      const score = `<span class="train-score">Score : ${trainScore.ok} / ${trainScore.total}</span>`;
+      const q = buildTrainingQuestion(currentStepIdx);
+      if (!q) {
+        card.innerHTML = `<div class="train-head"><strong style="color:var(--violet-text);">🎓 Mode entraînement</strong>${score}</div>
+          <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">Pas de question à cette étape. Avancez avec « Suivant » : vous devrez prédire la variable entrante, la variable sortante et le moment de l'arrêt avant que l'application ne les révèle.</div>`;
+        return;
+      }
+      const sts = trainState[currentStepIdx] || {};
+      const answered = !!sts.answered;
+      const opts = q.options.map(o => {
+        let cls = 'btn train-opt';
+        if (answered) {
+          if (q.correct.includes(o.id)) cls += ' ok';
+          else if (String(sts.choice) === o.id) cls += ' ko';
+        }
+        return `<button type="button" class="${cls}" ${answered ? 'disabled' : ''} onclick="answerTraining('${o.id}')">${o.label}</button>`;
+      }).join('');
+      let fb = '';
+      if (answered) {
+        const names = q.options.filter(o => q.correct.includes(o.id)).map(o => `<strong>${o.label}</strong>`).join(' ou ');
+        fb = `<div class="train-fb">${sts.correct ? '<strong style="color:var(--green);">✓ Bravo !</strong>' : sts.gaveUp ? `<strong style="color:var(--amber-text);">Réponse :</strong> ${names}.` : `<strong style="color:var(--rose);">✗ Pas tout à fait.</strong> La bonne réponse était ${names}.`}<br>${q.explain()}</div>`;
+      } else if (sts.hint) {
+        fb = `<div class="train-fb" style="color:var(--text-muted);">💡 ${q.hint}</div>`;
+      }
+      card.innerHTML = `<div class="train-head"><strong style="color:var(--violet-text);">🎓 À vous de jouer</strong>${score}</div>
+        <div class="train-q">${q.prompt}</div>
+        <div class="train-opts">${opts}</div>
+        ${answered ? '' : `<div style="margin-top:10px; display:flex; gap:8px;"><button type="button" class="btn btn-subtle" onclick="toggleTrainHint()">💡 Indice</button><button type="button" class="btn btn-subtle" onclick="answerTraining(null)">Voir la réponse</button></div>`}
+        ${fb}`;
+      const lastStep = currentStepIdx === timeline.length - 1;
+      document.getElementById('btnNext').disabled = lastStep || !answered;
+      document.getElementById('btnSkipLine').disabled = lastStep || !answered;
+      document.getElementById('btnSkipIter').disabled = lastStep || !answered;
+    }
+
+    // =========================================================================
+    // EXPORT / IMPRESSION (PDF via la boîte d'impression du navigateur)
+    // =========================================================================
+    function stepToPrintHtml(step, idx) {
+      const hl = step.highlights || {};
+      let html = `<div class="print-step"><div class="print-phase">${step.phaseLabel} • ${resolveText(step.shortLocation)}</div>
+        <h3>${resolveText(step.title)}</h3>`;
+      if (step.rowOperation) html += `<div class="print-desc"><span class="mono"><strong>${resolveText(step.rowOperation)}</strong></span></div>`;
+      html += `<div class="print-desc">${step.description()}</div>`;
+      if (step.pedagogicalNote) html += `<div class="print-desc" style="color:#5b21b6;">${step.pedagogicalNote}</div>`;
+      html += `<div class="print-tables">`;
+      if (step.showOldTable) {
+        html += `<div><div class="print-cap">${step.oldTableTitle} &nbsp;•&nbsp; ${objBadgeText(step.oldTable, step.oldBasis)}</div>${renderSimplexTable(step.oldTable, step.oldBasis, step.oldCols, { cellHighlights: hl.oldCells || [], rowHighlight: hl.oldRow || null })}</div>`;
+      }
+      html += `<div><div class="print-cap">${step.mainTableTitle} &nbsp;•&nbsp; ${objBadgeText(step.mainTable, step.mainBasis)}</div>${renderSimplexTable(step.mainTable, step.mainBasis, step.cols, {
+        showRatio: step.showRatio, ratios: step.ratios || null, ratioHighlightRow: hl.ratioHighlightRow ?? -1, ratioRef: hl.ratioRef || null,
+        colHighlight: hl.mainColHighlight || null, rowHighlight: hl.mainRowHighlight || null, cellHighlights: hl.mainCells || [], normalizedPivotRow: step.normalizedPivotRow ?? -1 })}</div>`;
+      html += `</div></div>`;
+      return html;
+    }
+
+    function buildPrintHtml(mode) {
+      const last = timeline.length - 1;
+      const keep = timeline.map((st, i) => {
+        if (i === 0 || i === last) return true;
+        const nx = timeline[i + 1];
+        const lg = st.lineGroupId || '';
+        if (mode === 'iters') return /_phaseA$/.test(lg) || /_phaseB_sel$/.test(lg) || (nx && nx.iterGroupId !== st.iterGroupId);
+        return /_phaseA$/.test(lg) || /_phaseB_sel$/.test(lg) || (nx && nx.lineGroupId !== st.lineGroupId);
+      });
+      const sense = currentProblem.sense === 'min' ? 'minimisation' : 'maximisation';
+      let html = `<h1>Méthode du simplexe — résolution détaillée</h1>
+        <div style="color:#6b7280; margin-bottom:8px;">${new Date().toLocaleDateString('fr-FR')} • ${sense} • convention ${convention === 'fr' ? 'francophone (+c)' : 'anglo-saxonne (−c)'} • affichage ${displayMode === 'fraction' ? 'en fractions exactes' : 'décimal'}</div>
+        <h2>Énoncé et forme standard</h2><div class="standard-form-box">${buildStandardFormHtml(currentProblem, convention)}</div>`;
+      if (bbActiveNode !== null) html += `<div class="print-desc"><strong>Nœud P${bbActiveNode}</strong> du branch &amp; bound.</div>`;
+      html += `<h2>Déroulement</h2>`;
+      timeline.forEach((st, i) => { if (keep[i]) html += stepToPrintHtml(st, i); });
+      // résultat (réutilise le rendu de l'écran)
+      const saved = currentStepIdx;
+      renderSolutionSummary(timeline[last]);
+      html += `<h2>Résultat</h2><div class="summary-card" style="padding:6px;">${document.getElementById('summaryContent').innerHTML}</div>`;
+      if (currentProblem.c.length === 2) {
+        const g = graphHtmlForStep(last);
+        if (g) html += `<h2>Représentation graphique</h2>${g.svg}<div class="print-desc">${g.legend}</div>`;
+      }
+      currentStepIdx = saved;
+      return html;
+    }
+
+    function triggerPrint(html) {
+      document.getElementById('printArea').innerHTML = html;
+      setTimeout(() => { window.print(); }, 60);
+    }
+
+    function printResolution() {
+      if (!timeline.length) return;
+      const saved = currentStepIdx;
+      const html = buildPrintHtml(document.getElementById('printMode').value);
+      currentStepIdx = saved;
+      renderCurrentStep();
+      triggerPrint(html);
+    }
+
+    function printBB() {
+      if (!bbResult) return;
+      renderBB();
+      const sense = bbResult.isMin ? 'minimisation' : 'maximisation';
+      triggerPrint(`<h1>Variables entières — séparation et évaluation</h1>
+        <div style="color:#6b7280; margin-bottom:8px;">${new Date().toLocaleDateString('fr-FR')} • ${sense}</div>
+        <h2>Énoncé</h2><div class="standard-form-box">${buildStandardFormHtml(bbResult.root.prob, convention)}</div>
+        <h2>Résultat</h2>${document.getElementById('bbResult').innerHTML}
+        <h2>Arbre de recherche</h2>${document.getElementById('bbTree').innerHTML}`);
+    }
+
     function goNext() {
+      if (trainPending()) return;
       if (currentStepIdx < timeline.length - 1) {
         currentStepIdx++;
         renderCurrentStep();
@@ -3392,6 +4407,7 @@
     }
 
     function skipCurrentLine() {
+      if (trainPending()) return;
       const curGroup = timeline[currentStepIdx].lineGroupId;
       let idx = currentStepIdx;
       while (idx + 1 < timeline.length && timeline[idx + 1].lineGroupId === curGroup) idx++;
@@ -3401,6 +4417,7 @@
     }
 
     function skipCurrentIteration() {
+      if (trainPending()) return;
       const curIter = timeline[currentStepIdx].iterGroupId;
       let idx = currentStepIdx;
       while (idx + 1 < timeline.length && timeline[idx + 1].iterGroupId === curIter) idx++;
@@ -3434,6 +4451,7 @@
       displayMode = mode;
       document.getElementById('btnModeFrac').classList.toggle('active', mode === 'fraction');
       document.getElementById('btnModeDec').classList.toggle('active', mode === 'decimal');
+      if (bbResult && !document.getElementById('bbSection').classList.contains('hidden')) renderBB();
       if (timeline.length > 0 && !document.getElementById('solverSection').classList.contains('hidden')) {
         renderCurrentStep();
       }
@@ -3459,10 +4477,24 @@
     document.getElementById('btnStart').addEventListener('click', startSolver);
     document.getElementById('btnQuickStart').addEventListener('click', startSolver);
 
-    document.getElementById('btnEditProblem').addEventListener('click', () => {
+    const editProblem = () => {
       hideError();
       document.getElementById('solverSection').classList.add('hidden');
+      document.getElementById('bbSection').classList.add('hidden');
+      document.getElementById('bbBanner').classList.add('hidden');
+      document.getElementById('btnBackTree').classList.add('hidden');
+      bbActiveNode = null;
       document.getElementById('setupSection').classList.remove('hidden');
+    };
+    document.getElementById('btnEditProblem').addEventListener('click', editProblem);
+    document.getElementById('btnBBEdit').addEventListener('click', editProblem);
+    document.getElementById('btnBackTree').addEventListener('click', backToTree);
+    document.getElementById('btnPrint').addEventListener('click', printResolution);
+    document.getElementById('btnBBPrint').addEventListener('click', printBB);
+    document.getElementById('btnTraining').addEventListener('click', () => {
+      trainingOn = !trainingOn;
+      if (trainingOn) { trainTl = null; syncTrain(); }
+      if (timeline.length) renderCurrentStep(); else renderTraining();
     });
 
     document.getElementById('btnNext').addEventListener('click', goNext);
@@ -3476,6 +4508,7 @@
     document.getElementById('btnModeFrac').addEventListener('click', () => setDisplayMode('fraction'));
     document.getElementById('btnModeDec').addEventListener('click', () => setDisplayMode('decimal'));
 
+    document.getElementById('chkShowGraph').addEventListener('change', () => { if (timeline.length) renderGraph(currentStepIdx); });
     document.getElementById('chkShowZCol').addEventListener('change', (e) => {
       showZCol = e.target.checked;
       if (timeline.length > 0 && !document.getElementById('solverSection').classList.contains('hidden')) {
